@@ -1,0 +1,180 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  user_id     Int      @id @default(autoincrement())
+  username    String   @unique @db.VarChar(50)
+  name        String   @db.VarChar(100)
+  email       String   @unique @db.VarChar(150)
+  password    String   @db.Text
+  role        String   @default("customer") @db.VarChar(20) // "customer" | "owner" | "admin"
+  phone       String?  @db.VarChar(20)
+  is_approved Boolean  @default(true)
+  created_at  DateTime @default(now())
+
+  bookings    Booking[]
+  reviews     Review[]
+  recommendations Recommendation[]
+  notifications Notification[]
+
+  @@index([email])
+  @@index([role])
+  @@index([is_approved])
+  @@map("users")
+}
+
+model Owner {
+  owner_id      Int      @id @default(autoincrement())
+  name          String   @db.VarChar(100)
+  contact       String   @db.VarChar(50)
+  payout_method String   @db.VarChar(50)  // "Bank" | "Khalti"
+  created_at    DateTime @default(now())
+
+  hotels        Hotel[]
+  @@map("owners")
+}
+
+model Hotel {
+  hotel_id    Int      @id @default(autoincrement())
+  name        String   @db.VarChar(150)
+  location    String   @db.VarChar(200)
+  description String?
+  rating      Decimal  @default(0) @db.Decimal(2, 1)
+  image_url   String?  @db.VarChar(500)
+  owner_id    Int
+  is_active   Boolean  @default(true)
+  is_featured Boolean  @default(false)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @default(now())
+
+  owner       Owner     @relation(fields: [owner_id], references: [owner_id])
+  rooms       Room[]
+  amenities   HotelAmenity[]
+  reviews     Review[]
+  bookings    Booking[]
+  recommendations Recommendation[]
+
+  @@index([location])
+  @@index([is_featured])
+  @@map("hotels")
+}
+
+model Room {
+  room_id      Int      @id @default(autoincrement())
+  hotel_id     Int
+  room_type    String   @db.VarChar(50)
+  price        Decimal  @db.Decimal(10, 2)
+  availability Boolean  @default(true)
+  image_url    String?  @db.VarChar(500)  
+
+  hotel       Hotel    @relation(fields: [hotel_id], references: [hotel_id])
+  bookings    Booking[]
+
+  @@map("rooms")
+}
+
+model Booking {
+  booking_id     Int      @id @default(autoincrement())
+  user_id        Int
+  hotel_id       Int
+  room_id        Int
+  start_date     DateTime
+  end_date       DateTime
+  payment_status String   @default("pending")
+  total_amount   Decimal  @db.Decimal(10, 2)
+  created_at     DateTime @default(now())
+
+  user           User     @relation(fields: [user_id], references: [user_id])
+  hotel          Hotel    @relation(fields: [hotel_id], references: [hotel_id])
+  room           Room     @relation(fields: [room_id], references: [room_id])
+  payment        Payment?
+
+  @@map("bookings")
+}
+
+model Payment {
+  payment_id     Int      @id @default(autoincrement())
+  booking_id     Int      @unique
+  amount         Decimal  @db.Decimal(10, 2)
+  commission     Decimal  @db.Decimal(10, 2) // deducted by platform
+  payout_method  String   @db.VarChar(50)
+  status         String   @default("processing")
+  created_at     DateTime @default(now())
+
+  booking        Booking  @relation(fields: [booking_id], references: [booking_id])
+
+  @@map("payments")
+}
+
+model Review {
+  review_id   Int      @id @default(autoincrement())
+  hotel_id    Int
+  user_id     Int
+  rating      Int
+  comment     String?
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  hotel Hotel @relation(fields: [hotel_id], references: [hotel_id], onDelete: Cascade)
+  user  User  @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  @@unique([hotel_id, user_id])
+}
+
+
+model Amenity {
+  amenity_id Int      @id @default(autoincrement())
+  name       String   @db.VarChar(100)
+  hotels     HotelAmenity[]
+
+  @@map("amenities")
+}
+
+model Recommendation {
+  rec_id     Int      @id @default(autoincrement())
+  hotel_id   Int
+  user_id    Int?
+  type       String   @db.VarChar(50) // "location" | "price"
+  created_at DateTime @default(now())
+
+  hotel      Hotel    @relation(fields: [hotel_id], references: [hotel_id])
+  user       User?    @relation(fields: [user_id], references: [user_id])
+
+  @@map("recommendations")
+}
+
+
+model HotelAmenity {
+  hotel_amenity_id Int      @id @default(autoincrement())
+  hotel_id         Int
+  amenity_id       Int
+  created_at       DateTime @default(now())
+
+  hotel   Hotel  @relation(fields: [hotel_id], references: [hotel_id], onDelete: Cascade)
+  amenity Amenity @relation(fields: [amenity_id], references: [amenity_id], onDelete: Cascade)
+
+  @@unique([hotel_id, amenity_id])
+  @@map("hotel_amenities")
+}
+model Notification {
+  notification_id Int      @id @default(autoincrement())
+  user_id         Int
+  title           String   @db.VarChar(200)
+  message         String   @db.Text
+  type            String   @db.VarChar(50)  // "info", "warning", "success", "booking", "system"
+  is_read         Boolean  @default(false)
+  created_at      DateTime @default(now())
+
+  user            User     @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([is_read])
+  @@index([created_at])
+  @@map("notifications")
+}
