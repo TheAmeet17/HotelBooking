@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiService } from '@/services/api';
-import { User, Mail, Phone, Calendar, Save, Loader, AlertCircle, CheckCircle } from 'lucide-react';
+import { User, Mail, Phone, Calendar, Save, Loader, AlertCircle, CheckCircle, Shield } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Card, CardContent } from '@/components/ui/Card';
+import { cn } from '@/utils';
 
 export const UserProfilePage: React.FC = () => {
   const { t } = useTranslation();
@@ -78,115 +82,110 @@ export const UserProfilePage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 py-12 flex justify-center">
-        <Loader className="w-8 h-8 text-blue-600 animate-spin" />
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-12 flex justify-center items-center">
+        <div className="flex flex-col items-center">
+          <div className="w-12 h-12 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin mb-4"></div>
+          <p className="text-slate-500 dark:text-slate-400 animate-pulse">Loading profile...</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-8">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">{t('profile.title') || 'My Profile'}</h1>
-          <p className="text-gray-600">Manage your personal information</p>
+        <div className="mb-8 animate-slide-up">
+          <h1 className="text-3xl font-display font-bold text-slate-900 dark:text-white mb-2">{t('profile.title') || 'My Profile'}</h1>
+          <p className="text-slate-600 dark:text-slate-400 text-lg">Manage your personal information</p>
         </div>
 
-        <div className="bg-white rounded-lg shadow overflow-hidden">
+        <div className="rounded-2xl shadow-xl overflow-hidden animate-slide-up animate-delay-100 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           {/* Header / Banner */}
-          <div className="bg-blue-600 h-32 relative">
-            <div className="absolute -bottom-12 left-8">
-              <div className="w-24 h-24 bg-white rounded-full p-1 shadow-lg">
-                <div className="w-full h-full bg-gray-200 rounded-full flex items-center justify-center text-gray-500 text-2xl font-bold">
+          <div className="bg-gradient-to-r from-primary-600 to-primary-400 h-40 relative group">
+            <div className="absolute inset-0 bg-black/10 transition-opacity group-hover:bg-black/20" />
+            <div className="absolute -bottom-16 left-8 flex items-end">
+              <div className="w-32 h-32 bg-white dark:bg-slate-900 rounded-full p-1.5 shadow-2xl">
+                <div className="w-full h-full bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center text-slate-400 dark:text-slate-500 text-4xl font-bold bg-gradient-to-br from-slate-200 to-slate-100 dark:from-slate-800 dark:to-slate-900">
                   {formData.name.charAt(0).toUpperCase()}
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="pt-16 pb-8 px-8">
+          <div className="pt-20 pb-8 px-8">
             {error && (
-              <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start">
+              <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-900/30 rounded-xl flex items-start animate-shake">
                 <AlertCircle className="w-5 h-5 text-red-500 mr-3 flex-shrink-0 mt-0.5" />
-                <p className="text-red-700">{error}</p>
+                <p className="text-red-700 dark:text-red-400">{error}</p>
               </div>
             )}
 
             {success && (
-              <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center">
-                <CheckCircle className="w-5 h-5 text-green-600 mr-3 flex-shrink-0" />
-                <p className="text-green-800 font-medium">{success}</p>
+              <div className="mb-6 p-4 bg-green-50 dark:bg-green-900/10 border border-green-200 dark:border-green-900/30 rounded-xl flex items-center animate-slide-in-right">
+                <CheckCircle className="w-5 h-5 text-green-600 dark:text-green-400 mr-3 flex-shrink-0" />
+                <p className="text-green-800 dark:text-green-400 font-medium">{success}</p>
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <form onSubmit={handleSubmit} className="space-y-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {/* Name */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Full Name
-                  </label>
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                    <input
-                      type="text"
+                <div className="space-y-2">
+                   <Input
+                      label="Full Name"
                       name="name"
                       value={formData.name}
                       onChange={handleChange}
                       required
-                      className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      leftIcon={<User className="h-4 w-4" />}
+                      className="bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
                     />
-                  </div>
                 </div>
 
                 {/* Email - Read Only */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Email Address
-                  </label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                    <input
+                <div className="space-y-2">
+                   <Input
+                      label="Email Address"
                       type="email"
                       value={formData.email}
                       disabled
-                      className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg bg-gray-50 text-gray-500 cursor-not-allowed"
+                      leftIcon={<Mail className="h-4 w-4" />}
+                      className="bg-slate-100 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 opacity-70 cursor-not-allowed"
+                      helperText="Email cannot be changed"
                     />
-                  </div>
-                  <p className="mt-1 text-xs text-gray-500">Email cannot be changed</p>
                 </div>
 
                 {/* Phone */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Phone Number
-                  </label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                    <input
+                <div className="space-y-2">
+                    <Input
+                      label="Phone Number"
                       type="tel"
                       name="phone"
                       value={formData.phone}
                       onChange={handleChange}
                       placeholder="Add phone number"
-                      className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      leftIcon={<Phone className="h-4 w-4" />}
+                      className="bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
                     />
-                  </div>
                 </div>
 
                 {/* Role - Read Only */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                     Account Type
                   </label>
                   <div className="relative">
-                    <div className="w-full pl-4 py-2 border border-gray-200 rounded-lg bg-gray-50 text-gray-700 flex items-center justify-between">
-                      <span className="capitalize">{formData.role}</span>
-                      <span className={`text-xs px-2 py-1 rounded-full ${
-                        formData.role === 'customer' ? 'bg-blue-100 text-blue-800' :
-                        formData.role === 'owner' ? 'bg-purple-100 text-purple-800' :
-                        'bg-gray-100 text-gray-800'
-                      }`}>
+                    <div className="w-full pl-4 pr-4 py-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                      <div className="flex items-center">
+                        <Shield className="h-4 w-4 mr-3 text-slate-400" />
+                        <span className="capitalize">{formData.role}</span>
+                      </div>
+                      <span className={cn(
+                        "text-xs px-2.5 py-0.5 rounded-full font-medium border",
+                        formData.role === 'customer' ? 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800' :
+                        formData.role === 'owner' ? 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:border-purple-800' :
+                        'bg-slate-100 text-slate-800 border-slate-200'
+                      )}>
                         Active
                       </span>
                     </div>
@@ -195,22 +194,22 @@ export const UserProfilePage: React.FC = () => {
               </div>
 
               {/* Member Since */}
-              <div className="pt-4 border-t border-gray-100">
-                <div className="flex items-center text-sm text-gray-500">
-                  <Calendar className="w-4 h-4 mr-2" />
+              <div className="pt-6 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center text-sm text-slate-500 dark:text-slate-400">
+                  <Calendar className="w-4 h-4 mr-2 text-primary-500" />
                   Member since {new Date(formData.createdAt).toLocaleDateString()}
                 </div>
               </div>
 
               <div className="flex justify-end pt-4">
-                <button
+                <Button
                   type="submit"
                   disabled={saving}
-                  className="flex items-center px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
+                  className="rounded-full px-8 shadow-lg shadow-primary-500/20"
                 >
                   <Save className="w-4 h-4 mr-2" />
                   {saving ? 'Saving...' : (t('profile.save') || 'Save Changes')}
-                </button>
+                </Button>
               </div>
             </form>
           </div>

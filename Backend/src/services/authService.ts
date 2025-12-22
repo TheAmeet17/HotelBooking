@@ -1,4 +1,4 @@
-import bcrypt from 'bcrypt';
+import bcrypt from 'bcryptjs';
 import { createAccessToken } from '../utils/jwt';
 import prisma from '../connect/prisma';
 

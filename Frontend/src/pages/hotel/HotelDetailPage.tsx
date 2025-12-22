@@ -2,10 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { apiService } from '@/services/api';
 import { BookingModal } from '@/components/booking/BookingModal';
-import { CheckCircle } from 'lucide-react';
+import { CheckCircle, MapPin, Building2, Star, Share2, Heart, ArrowLeft, Calendar, User, Info, DollarSign } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { useCurrency } from '@/contexts/CurrencyContext';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+import { cn, formatCurrency } from '@/utils';
+import { Card, CardContent } from '@/components/ui/Card';
 
 // Safe date formatter
 const formatDate = (date: any): string => {
@@ -93,16 +97,10 @@ export const HotelDetailPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-white rounded-lg shadow p-8 text-center">
-            <div className="animate-pulse">
-              <div className="h-8 bg-gray-200 rounded w-1/4 mb-4"></div>
-              <div className="h-64 bg-gray-200 rounded mb-4"></div>
-              <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
-              <div className="h-4 bg-gray-200 rounded w-1/2"></div>
-            </div>
-          </div>
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
+        <div className="flex flex-col items-center">
+           <div className="w-16 h-16 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin mb-4"></div>
+           <p className="text-slate-500 animate-pulse">Loading hotel details...</p>
         </div>
       </div>
     );
@@ -110,22 +108,21 @@ export const HotelDetailPage: React.FC = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-white rounded-lg shadow p-8 text-center">
-            <div className="text-red-600 mb-4">
-              <svg className="mx-auto h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-12">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl p-8 text-center border border-red-100 dark:border-red-900/30">
+            <div className="text-red-500 mb-4 bg-red-50 dark:bg-red-900/20 w-16 h-16 rounded-full flex items-center justify-center mx-auto">
+              <Info className="h-8 w-8" />
             </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">{t('common.error')}</h3>
-            <p className="text-gray-600 mb-4">{error}</p>
-            <button
+            <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">{t('common.error')}</h3>
+            <p className="text-slate-600 dark:text-slate-400 mb-6">{error}</p>
+            <Button
               onClick={() => navigate('/')}
-              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700"
+              variant="default"
+              className="rounded-full px-8"
             >
               {t('common.back_home')}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -134,16 +131,13 @@ export const HotelDetailPage: React.FC = () => {
 
   if (!hotel) {
     return (
-      <div className="min-h-screen bg-gray-50 py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-white rounded-lg shadow p-8 text-center">
-            <p className="text-gray-600">Hotel not found</p>
-            <button
-              onClick={() => navigate('/')}
-              className="mt-4 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700"
-            >
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-12">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl p-8 text-center">
+            <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">Hotel Not Found</h3>
+            <Button onClick={() => navigate('/')} variant="default" className="rounded-full">
               Back to Home
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -151,334 +145,465 @@ export const HotelDetailPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Success Message */}
-        {bookingSuccess && (
-          <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center">
-            <CheckCircle className="w-5 h-5 text-green-600 mr-3 flex-shrink-0" />
-            <p className="text-green-800 font-medium">{t('common.success')}</p>
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 pb-12">
+      {/* Success Message Toast */}
+      {bookingSuccess && (
+        <div className="fixed top-24 right-4 z-50 animate-slide-in-right">
+          <div className="bg-green-500 text-white px-6 py-4 rounded-xl shadow-2xl flex items-center backdrop-blur-md bg-opacity-90">
+            <CheckCircle className="w-6 h-6 mr-3 flex-shrink-0" />
+            <p className="font-medium text-lg">{t('common.success')}</p>
           </div>
-        )}
-        {/* Back Button */}
-        <button
-          onClick={() => navigate(-1)}
-          className="mb-4 inline-flex items-center text-blue-600 hover:text-blue-800"
-        >
-          <svg className="w-5 h-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-          </svg>
-          Back
-        </button>
+        </div>
+      )}
 
-        {/* Hotel Header with Image */}
-        <div className="bg-white rounded-lg shadow-lg overflow-hidden mb-6">
-          {/* Hotel Image Banner */}
-          <div className="h-64 md:h-96 bg-gradient-to-br from-blue-400 to-blue-600 relative overflow-hidden">
-            {hotel.images && hotel.images[0] ? (
-              <img 
-                src={hotel.images[0]} 
-                alt={hotel.name}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <svg className="w-32 h-32 text-white opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                </svg>
+      {/* Hero Section & Gallery */}
+      {/* Hero Section & Gallery */}
+      <div className="relative h-[60vh] w-full bg-slate-900 group overflow-hidden">
+        {hotel.images && hotel.images.length > 0 ? (
+          <div className="h-full w-full">
+            {/* Adaptive Grid based on image count */}
+            {hotel.images.length === 1 && (
+               <div className="w-full h-full relative">
+                 <img src={hotel.images[0]} alt={hotel.name} className="w-full h-full object-cover" />
+                 <div className="absolute inset-0 bg-black/20" />
+               </div>
+            )}
+
+            {hotel.images.length === 2 && (
+              <div className="grid grid-cols-2 gap-1 h-full">
+                 {hotel.images.map((img: string, i: number) => (
+                   <div key={i} className="relative h-full overflow-hidden">
+                      <img src={img} alt={`${hotel.name} ${i}`} className="w-full h-full object-cover transition-transform duration-700 hover:scale-110" />
+                   </div>
+                 ))}
               </div>
             )}
-            {/* Overlay gradient */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>
-            
-            {/* Hotel name on image */}
-            <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
-              <h1 className="text-4xl font-bold mb-2 drop-shadow-lg">{hotel.name}</h1>
-              <div className="flex items-center text-white/90 mb-2">
-                <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-                <span className="drop-shadow">{hotel.location || 'Location not specified'}</span>
+
+            {hotel.images.length === 3 && (
+               <div className="grid grid-cols-3 gap-1 h-full">
+                  <div className="col-span-2 relative h-full overflow-hidden">
+                     <img src={hotel.images[0]} alt={hotel.name} className="w-full h-full object-cover transition-transform duration-700 hover:scale-110" />
+                  </div>
+                  <div className="col-span-1 grid grid-rows-2 gap-1 h-full">
+                     {hotel.images.slice(1, 3).map((img: string, i: number) => (
+                       <div key={i} className="relative h-full overflow-hidden">
+                          <img src={img} alt={`${hotel.name} ${i+1}`} className="w-full h-full object-cover transition-transform duration-700 hover:scale-110" />
+                       </div>
+                     ))}
+                  </div>
+               </div>
+            )}
+
+             {hotel.images.length === 4 && (
+               <div className="grid grid-cols-2 md:grid-cols-4 gap-1 h-full">
+                  <div className="col-span-2 md:col-span-2 relative h-full overflow-hidden">
+                     <img src={hotel.images[0]} alt={hotel.name} className="w-full h-full object-cover transition-transform duration-700 hover:scale-110" />
+                  </div>
+                  <div className="col-span-2 md:col-span-2 grid grid-cols-2 gap-1 h-full">
+                     <div className="col-span-2 row-span-1 relative h-1/2 overflow-hidden">
+                         <img src={hotel.images[1]} alt={hotel.name} className="w-full h-full object-cover transition-transform duration-700 hover:scale-110" />
+                     </div>
+                     <div className="col-span-1 relative h-1/2 overflow-hidden">
+                         <img src={hotel.images[2]} alt={hotel.name} className="w-full h-full object-cover transition-transform duration-700 hover:scale-110" />
+                     </div>
+                      <div className="col-span-1 relative h-1/2 overflow-hidden">
+                         <img src={hotel.images[3]} alt={hotel.name} className="w-full h-full object-cover transition-transform duration-700 hover:scale-110" />
+                     </div>
+                  </div>
+               </div>
+            )}
+
+            {hotel.images.length >= 5 && (
+              <div className="grid grid-cols-4 grid-rows-2 gap-2 h-full p-2">
+                <div className="col-span-2 row-span-2 relative overflow-hidden rounded-2xl cursor-pointer">
+                  <img src={hotel.images[0]} alt={hotel.name} className="w-full h-full object-cover transition-transform duration-700 hover:scale-110" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-60" />
+                </div>
+                {hotel.images.slice(1, 5).map((img: string, idx: number) => (
+                  <div key={idx} className="col-span-1 row-span-1 relative overflow-hidden rounded-2xl cursor-pointer hidden md:block">
+                    <img src={img} alt={`${hotel.name} - ${idx + 1}`} className="w-full h-full object-cover transition-transform duration-700 hover:scale-110" />
+                    <div className="absolute inset-0 bg-black/20 hover:bg-transparent transition-colors duration-300" />
+                  </div>
+                ))}
               </div>
-            </div>
+            )}
             
-            {/* Status Badge */}
-            <div className="absolute top-4 right-4">
-              <span className={`px-4 py-2 rounded-full text-sm font-semibold shadow-lg ${hotel.is_active ? 'bg-green-500 text-white' : 'bg-red-500 text-white'}`}>
-                {hotel.is_active ? '✓ Active' : '✗ Inactive'}
-              </span>
-            </div>
+             <div className="absolute bottom-6 right-6 z-20">
+                <Button 
+                  variant="secondary" 
+                  size="sm" 
+                  className="rounded-full shadow-lg backdrop-blur-md bg-white/90 hover:bg-white text-slate-900"
+                >
+                  <Building2 className="w-4 h-4 mr-2" />
+                  View All Photos ({hotel.images.length})
+                </Button>
+             </div>
+          </div>
+        ) : (
+          <div className="w-full h-full bg-slate-800 flex items-center justify-center">
+            <Building2 className="w-32 h-32 text-slate-700" />
+          </div>
+        )}
+        
+        {/* Navigation & Actions */}
+        <div className="absolute top-6 left-0 right-0 px-6 flex justify-between items-start z-30">
+          <Button 
+             variant="ghost" 
+             size="sm" 
+             onClick={() => navigate(-1)}
+             className="rounded-full backdrop-blur-md bg-black/20 hover:bg-black/40 text-white border border-white/20 transition-all hover:pl-2"
+          >
+            <ArrowLeft className="w-5 h-5 mr-2" />
+            Back
+          </Button>
+          <div className="flex gap-2">
+            <Button variant="ghost" size="icon" className="rounded-full backdrop-blur-md bg-black/20 hover:bg-black/40 text-white border border-white/20">
+              <Share2 className="w-5 h-5" />
+            </Button>
+            <Button variant="ghost" size="icon" className="rounded-full backdrop-blur-md bg-black/20 hover:bg-black/40 text-white border border-white/20">
+              <Heart className="w-5 h-5" />
+            </Button>
           </div>
         </div>
 
-        {/* Hotel Details Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-          {/* Main Details */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Description */}
-            <div className="bg-white rounded-lg shadow p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">About this hotel</h2>
-              <p className="text-gray-700 leading-relaxed">
-                {hotel.description || 'No description available'}
+        {/* Hotel Title Overlay */}
+        <div className="absolute bottom-0 left-0 right-0 p-8 z-20 bg-gradient-to-t from-slate-900 via-slate-900/80 to-transparent pointer-events-none">
+          <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-end">
+             <div className="animate-slide-up">
+                <div className="flex flex-wrap items-center gap-3 mb-4">
+                  <Badge className="bg-primary-500 hover:bg-primary-600 text-white border-none px-3 py-1">
+                     Recommended
+                  </Badge>
+                   <div className="flex items-center bg-black/40 backdrop-blur-md border border-white/10 px-3 py-1 rounded-full">
+                    <Star className="w-4 h-4 text-yellow-400 fill-current" />
+                    <span className="ml-1.5 text-white font-bold text-sm">
+                       {hotel.reviews && hotel.reviews.length > 0
+                        ? (hotel.reviews.reduce((acc: any, rev: any) => acc + rev.rating, 0) / hotel.reviews.length).toFixed(1)
+                        : 'New'}
+                    </span>
+                    <span className="text-slate-300 text-xs ml-1.5 border-l border-white/20 pl-1.5">
+                      {hotel.reviews?.length || 0} reviews
+                    </span>
+                  </div>
+                </div>
+                <h1 className="text-4xl md:text-5xl font-display font-bold text-white mb-2 shadow-sm leading-tight">
+                  {hotel.name}
+                </h1>
+                <div className="flex items-center text-slate-300 text-lg font-light">
+                  <MapPin className="w-5 h-5 mr-2 text-primary-400" />
+                  {hotel.location || 'Location not specified'}
+                </div>
+             </div>
+             
+             <div className="pointer-events-auto mt-6 md:mt-0">
+                 {hotel.is_active && hotel.rooms && hotel.rooms.length > 0 && (
+                  <Button 
+                    size="lg" 
+                    className="rounded-full text-lg px-8 h-14 shadow-xl shadow-primary-500/30 hover:shadow-primary-500/50 bg-white text-slate-900 hover:bg-slate-100 transition-all duration-300 hover:scale-105"
+                    onClick={() => {
+                      const element = document.getElementById('available-rooms');
+                      element?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                  >
+                    Check Availability
+                  </Button>
+                )}
+             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 -mt-8 relative z-20">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          
+          {/* Left Column (Details) */}
+          <div className="lg:col-span-2 space-y-8 animate-slide-up animate-delay-200">
+            
+            {/* About Section */}
+            <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 p-8">
+              <h2 className="text-2xl font-display font-bold text-slate-900 dark:text-white mb-4 flex items-center">
+                <Info className="w-6 h-6 mr-3 text-primary-500" />
+                About this hotel
+              </h2>
+              <p className="text-slate-600 dark:text-slate-400 leading-relaxed text-lg">
+                {hotel.description || 'No description available for this hotel.'}
               </p>
             </div>
 
-            {/* Rooms */}
-            <div className="bg-white rounded-lg shadow p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">Available Rooms</h2>
+            {/* Rooms Section */}
+            <div id="available-rooms" className="space-y-6">
+              <h2 className="text-2xl font-display font-bold text-slate-900 dark:text-white mb-4 flex items-center px-2">
+                <Building2 className="w-6 h-6 mr-3 text-primary-500" />
+                Available Rooms
+              </h2>
+              
               {hotel.rooms && Array.isArray(hotel.rooms) && hotel.rooms.length > 0 ? (
-                <div className="space-y-4">
-                  {hotel.rooms.map((room: any) => (
-                    <div key={room.room_id} className="border border-gray-200 rounded-lg overflow-hidden hover:border-blue-300 transition-colors">
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        {/* Room Image */}
-                        <div className="md:col-span-1">
-                          <div className="h-48 md:h-full bg-gradient-to-br from-blue-100 to-blue-50 flex items-center justify-center relative overflow-hidden">
-                            {(room.image_url || (room.images && room.images[0])) ? (
+                <div className="space-y-6">
+                  {hotel.rooms.map((room: any, index: number) => {
+                     // Fallback images if no room image exists
+                     const FALLBACK_ROOM_IMAGES = [
+                       "https://images.unsplash.com/photo-1611892440504-42a792e24d32?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
+                       "https://images.unsplash.com/photo-1590490360182-c33d57733427?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
+                       "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
+                       "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
+                       "https://images.unsplash.com/photo-1566665797739-1674de7a421a?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"
+                     ];
+                     const roomImage = room.image_url || (room.images && room.images[0]) || FALLBACK_ROOM_IMAGES[index % FALLBACK_ROOM_IMAGES.length];
+
+                     return (
+                    <Card key={room.room_id} variant="interactive" className="overflow-hidden border-0 shadow-lg hover:shadow-xl transition-all duration-300 bg-white dark:bg-slate-900 group" style={{ animationDelay: `${index * 100}ms` }}>
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-0">
+                        {/* Room Image - Takes up 5 cols */}
+                        <div className="md:col-span-5 relative h-64 md:h-auto overflow-hidden">
                               <img 
-                                src={room.image_url || room.images[0]} 
+                                src={roomImage} 
                                 alt={room.room_type}
-                                className="w-full h-full object-cover"
+                                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                               />
-                            ) : (
-                              <div className="text-center p-4">
-                                <svg className="w-16 h-16 mx-auto text-blue-300 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                                </svg>
-                                <p className="text-sm text-blue-400 font-medium">{room.room_type}</p>
-                              </div>
-                            )}
-                          </div>
+                            <div className="absolute top-4 left-4">
+                               {room.availability ? (
+                                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-green-500/90 text-white backdrop-blur-md shadow-sm">Available</span>
+                                  ) : (
+                                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-red-500/90 text-white backdrop-blur-md shadow-sm">Booked</span>
+                                  )}
+                            </div>
                         </div>
                         
-                        {/* Room Details */}
-                        <div className="md:col-span-2 p-4 flex flex-col justify-between">
+                        {/* Room Details - Takes up 7 cols */}
+                        <div className="md:col-span-7 p-6 md:p-8 flex flex-col justify-between">
                           <div>
-                            <h3 className="text-lg font-medium text-gray-900 mb-2">{room.room_type}</h3>
-                            {room.description && (
-                              <p className="text-sm text-gray-600 mb-3">{room.description}</p>
-                            )}
-                            <div className="flex items-center gap-2">
-                              <span className={`px-2 py-1 text-xs rounded-full ${room.availability ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                                {room.availability ? 'Available' : 'Not Available'}
-                              </span>
+                            <div className="flex justify-between items-start mb-3">
+                               <h3 className="text-xl font-display font-bold text-slate-900 dark:text-slate-100 group-hover:text-primary-600 transition-colors">
+                                 {room.room_type}
+                               </h3>
+                            </div>
+                            <p className="text-slate-600 dark:text-slate-400 text-sm mb-6 leading-relaxed line-clamp-2">
+                              {room.description || 'Experience comfort and luxury in our well-appointed rooms designed for your relaxation.'}
+                            </p>
+                            
+                            {/* Amenities placeholders */}
+                            <div className="flex gap-4 text-xs text-slate-500 dark:text-slate-400 mb-6">
+                               <div className="flex items-center"><div className="w-1 h-1 bg-slate-400 rounded-full mr-2"></div>Free Wifi</div>
+                               <div className="flex items-center"><div className="w-1 h-1 bg-slate-400 rounded-full mr-2"></div>King Bed</div>
+                               <div className="flex items-center"><div className="w-1 h-1 bg-slate-400 rounded-full mr-2"></div>City View</div>
                             </div>
                           </div>
                           
-                          <div className="flex justify-between items-end mt-4">
+                          <div className="flex items-end justify-between mt-auto">
                             <div>
-                              <p className="text-2xl font-bold text-blue-600">
-                                <span className="text-sm text-gray-500 mr-1">{formatPrice(room.price)}</span>
-                              </p>
-                              <p className="text-sm text-gray-500">/night</p>
+                              <p className="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1">Per Night</p>
+                              <div className="flex items-baseline gap-1">
+                                <span className="text-2xl font-bold text-primary-600 dark:text-primary-400">
+                                  {formatPrice(room.price)}
+                                </span>
+                                <span className="text-sm text-slate-400 line-through decoration-slate-400/50">
+                                   {formatPrice(room.price * 1.2)}
+                                </span>
+                              </div>
                             </div>
                             {room.availability && (
-                              <button 
+                              <Button 
                                 onClick={() => handleBookRoom(room)}
-                                className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                                className="rounded-xl px-8 h-12 font-bold shadow-lg shadow-primary-500/20 hover:shadow-primary-500/40 transform hover:-translate-y-0.5 transition-all"
                               >
-                                {t('common.book_now')}
-                              </button>
+                                Book Now
+                              </Button>
                             )}
                           </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    </Card>
+                  )})}
                 </div>
               ) : (
-                <div className="text-center py-8">
-                  <p className="text-gray-500">No rooms available for this hotel.</p>
+                <div className="bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-12 text-center border dashed border-slate-300 dark:border-slate-700">
+                  <Building2 className="w-12 h-12 text-slate-400 mx-auto mb-4 opacity-50" />
+                  <p className="text-slate-500 dark:text-slate-400 font-medium">No rooms available at the moment.</p>
                 </div>
               )}
             </div>
 
-            {/* Recent Bookings */}
-            {hotel.recentBookings && Array.isArray(hotel.recentBookings) && hotel.recentBookings.length > 0 && (
-              <div className="bg-white rounded-lg shadow p-6">
-                <h2 className="text-xl font-semibold text-gray-900 mb-4">Recent Bookings</h2>
-                <div className="space-y-3">
-                  {hotel.recentBookings.map((booking: any) => (
-                    <div key={booking.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                      <div>
-                        <p className="font-medium text-gray-900">{booking.user}</p>
-                        <p className="text-sm text-gray-500">
-                          {formatDate(booking.checkIn)} - {formatDate(booking.checkOut)}
-                        </p>
-                      </div>
-                      <span className={`px-3 py-1 text-xs rounded-full ${
-                        booking.paymentStatus === 'paid' ? 'bg-green-100 text-green-800' : 
-                        booking.paymentStatus === 'pending' ? 'bg-yellow-100 text-yellow-800' : 
-                        'bg-red-100 text-red-800'
-                      }`}>
-                        {booking.paymentStatus}
-                      </span>
+            {/* Reviews Section */}
+            <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-800 p-8">
+              <div className="flex justify-between items-center mb-8 border-b border-slate-100 dark:border-slate-800 pb-6">
+                <div>
+                  <h2 className="text-2xl font-display font-bold text-slate-900 dark:text-white flex items-center">
+                    Guest Reviews
+                  </h2>
+                  <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
+                    What people are saying about their stay
+                  </p>
+                </div>
+                <div className="flex flex-col items-end">
+                   <div className="flex items-center">
+                    <span className="text-3xl font-bold text-slate-900 dark:text-white mr-2">
+                      {hotel.reviews && hotel.reviews.length > 0
+                        ? (hotel.reviews.reduce((acc: any, rev: any) => acc + rev.rating, 0) / hotel.reviews.length).toFixed(1)
+                        : 'New'}
+                    </span>
+                    <div className="flex text-yellow-500">
+                       <Star className="w-6 h-6 fill-current" />
                     </div>
-                  ))}
+                   </div>
+                   <span className="text-sm text-slate-500 dark:text-slate-400">
+                     Based on {hotel.reviews ? hotel.reviews.length : 0} reviews
+                   </span>
                 </div>
               </div>
-            )}
+
+              <div className="space-y-8">
+                {hotel.reviews && hotel.reviews.length > 0 ? (
+                  hotel.reviews.map((review: any) => (
+                    <div key={review.id} className="border-b border-slate-100 dark:border-slate-800 last:border-0 pb-8 last:pb-0 animate-fade-in">
+                      <div className="flex justify-between items-start mb-4">
+                        <div className="flex items-center">
+                          <div className="w-12 h-12 bg-gradient-to-br from-primary-100 to-primary-200 dark:from-primary-900/50 dark:to-primary-800/50 rounded-full flex items-center justify-center text-primary-700 dark:text-primary-300 font-bold text-lg mr-4 shadow-sm">
+                            {review.userName ? review.userName.charAt(0).toUpperCase() : 'G'}
+                          </div>
+                          <div>
+                            <p className="font-bold text-slate-900 dark:text-white text-lg">{review.userName || 'Guest'}</p>
+                            <p className="text-sm text-slate-500 dark:text-slate-400">{formatDate(review.createdAt)}</p>
+                          </div>
+                        </div>
+                        <div className="bg-yellow-50 dark:bg-yellow-900/10 border border-yellow-100 dark:border-yellow-900/30 px-3 py-1 rounded-full flex items-center">
+                          <span className="font-bold text-yellow-700 dark:text-yellow-500 mr-1">{review.rating}</span>
+                          <Star className="w-3.5 h-3.5 text-yellow-500 fill-current" />
+                        </div>
+                      </div>
+                      
+                      <p className="text-slate-600 dark:text-slate-300 leading-relaxed mb-4 pl-16">
+                        "{review.comment}"
+                      </p>
+
+                      {/* Owner Reply */}
+                      {review.reply && (
+                        <div className="bg-slate-50 dark:bg-slate-800/50 p-5 rounded-2xl ml-16 border border-slate-200 dark:border-slate-800 relative">
+                          <div className="absolute -top-3 left-6 w-6 h-6 bg-slate-50 dark:bg-slate-800/50 border-t border-l border-slate-200 dark:border-slate-800 transform rotate-45"></div>
+                          <div className="flex items-center mb-2">
+                             <div className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center mr-2">
+                               <Building2 className="w-3 h-3 text-slate-500" />
+                             </div>
+                             <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">Response from Owner</p>
+                          </div>
+                          <p className="text-slate-600 dark:text-slate-400 text-sm">{review.reply}</p>
+                        </div>
+                      )}
+
+                      {/* Reply Input (Owner Only) */}
+                      {!review.reply && (currentUser?.role === 'admin' || (currentUser?.role === 'owner' && hotel.owner?.name === currentUser?.name)) && (
+                        <div className="ml-16 mt-4">
+                          {replyingTo === review.id ? (
+                            <div className="bg-slate-50 dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 animate-slide-down">
+                              <textarea
+                                className="w-full p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm mb-3 focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all resize-none"
+                                placeholder="Write your reply..."
+                                rows={3}
+                                value={replyText}
+                                onChange={(e) => setReplyText(e.target.value)}
+                              />
+                              <div className="flex justify-end gap-3">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setReplyingTo(null);
+                                    setReplyText('');
+                                  }}
+                                >
+                                  {t('common.cancel')}
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  onClick={() => handleReplySubmit(review.id)}
+                                >
+                                  Post Reply
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setReplyingTo(review.id)}
+                              className="text-primary-600 hover:text-primary-700 hover:bg-primary-50 dark:hover:bg-primary-900/20"
+                            >
+                              Reply to review
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-12">
+                    <div className="w-16 h-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4">
+                       <Star className="w-8 h-8 text-slate-300" />
+                    </div>
+                    <p className="text-slate-500 dark:text-slate-400 font-medium">No reviews yet. Be the first to share your experience!</p>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
-          {/* Sidebar */}
-          <div className="space-y-6">
+          {/* Right Column (Sidebar) */}
+          <div className="space-y-8 lg:sticky lg:top-24 h-fit animate-slide-up animate-delay-300">
             {/* Owner Info */}
             {hotel.owner && (
-              <div className="bg-white rounded-lg shadow p-6">
-                <h2 className="text-xl font-semibold text-gray-900 mb-4">Hotel Owner</h2>
-                <div className="space-y-3">
-                  <div>
-                    <p className="text-sm text-gray-500">Name</p>
-                    <p className="font-medium text-gray-900">{hotel.owner.name}</p>
+              <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6">
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center">
+                  <User className="w-5 h-5 mr-2 text-primary-500" />
+                  Host
+                </h2>
+                <div className="flex items-center mb-4">
+                  <div className="w-12 h-12 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center text-slate-500 font-bold text-lg mr-3">
+                    {hotel.owner.name.charAt(0).toUpperCase()}
                   </div>
-                  {hotel.owner.contact && (
-                    <div>
-                      <p className="text-sm text-gray-500">Contact</p>
-                      <p className="font-medium text-gray-900">{hotel.owner.contact}</p>
-                    </div>
-                  )}
+                  <div>
+                    <p className="font-medium text-slate-900 dark:text-white">{hotel.owner.name}</p>
+                    <p className="text-xs text-slate-500 uppercase tracking-wide">Property Owner</p>
+                  </div>
                 </div>
+                {hotel.owner.contact && (
+                  <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl flex items-center text-sm text-slate-600 dark:text-slate-400">
+                    <Info className="w-4 h-4 mr-2 text-slate-400" />
+                    {hotel.owner.contact}
+                  </div>
+                )}
               </div>
             )}
 
             {/* Stats */}
-            <div className="bg-white rounded-lg shadow p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">Statistics</h2>
+            <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 text-sm">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Property Stats</h2>
               <div className="space-y-4">
-                <div className="flex justify-between items-center">
-                  <span className="text-gray-600">Total Rooms</span>
-                  <span className="font-semibold text-gray-900">{hotel.totalRooms || 0}</span>
+                <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-800">
+                  <span className="text-slate-600 dark:text-slate-400 flex items-center">
+                    <Building2 className="w-4 h-4 mr-2" /> Total Rooms
+                  </span>
+                  <span className="font-semibold text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">{hotel.totalRooms || 0}</span>
                 </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-gray-600">Total Bookings</span>
-                  <span className="font-semibold text-gray-900">{hotel.totalBookings || 0}</span>
+                <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-slate-800">
+                  <span className="text-slate-600 dark:text-slate-400 flex items-center">
+                    <CheckCircle className="w-4 h-4 mr-2" /> Total Bookings
+                  </span>
+                  <span className="font-semibold text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">{hotel.totalBookings || 0}</span>
                 </div>
                 {(hotel.createdAt || hotel.updatedAt) && (
-                  <div className="pt-4 border-t border-gray-200">
+                  <div className="pt-2 text-xs text-slate-400 space-y-1">
                     {hotel.createdAt && (
-                      <p className="text-xs text-gray-500">
-                        Created: {formatDate(hotel.createdAt)}
-                      </p>
+                      <p>Listed since: {formatDate(hotel.createdAt)}</p>
                     )}
                     {hotel.updatedAt && (
-                      <p className="text-xs text-gray-500 mt-1">
-                        Updated: {formatDate(hotel.updatedAt)}
-                      </p>
+                      <p>Last updated: {formatDate(hotel.updatedAt)}</p>
                     )}
                   </div>
                 )}
               </div>
             </div>
-
-            {/* Book Now Button */}
-            {hotel.is_active && hotel.rooms && hotel.rooms.length > 0 && (
-              <button
-                onClick={() => handleBookRoom(hotel.rooms[0])}
-                className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg font-semibold hover:bg-blue-700 transition-colors shadow-lg"
-              >
-                {t('common.book_now')}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Reviews Section */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
-        <div className="bg-white rounded-lg shadow p-6">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-semibold text-gray-900">Guest Reviews</h2>
-            <div className="flex items-center">
-              <span className="text-yellow-400 mr-1">★</span>
-              <span className="font-semibold text-lg text-gray-900">
-                {hotel.reviews && hotel.reviews.length > 0
-                  ? (hotel.reviews.reduce((acc: any, rev: any) => acc + rev.rating, 0) / hotel.reviews.length).toFixed(1)
-                  : 'New'}
-              </span>
-              <span className="text-gray-500 text-sm ml-1">
-                ({hotel.reviews ? hotel.reviews.length : 0} reviews)
-              </span>
-            </div>
           </div>
 
-          <div className="space-y-6">
-            {hotel.reviews && hotel.reviews.length > 0 ? (
-              hotel.reviews.map((review: any) => (
-                <div key={review.id} className="border-b border-gray-100 last:border-0 pb-6 last:pb-0">
-                  <div className="flex justify-between items-start mb-2">
-                    <div className="flex items-center">
-                      <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-gray-500 font-semibold mr-3">
-                        {review.userName ? review.userName.charAt(0).toUpperCase() : 'G'}
-                      </div>
-                      <div>
-                        <p className="font-medium text-gray-900">{review.userName || 'Guest'}</p>
-                        <p className="text-sm text-gray-500">{formatDate(review.createdAt)}</p>
-                      </div>
-                    </div>
-                    <div className="flex text-yellow-400 text-sm">
-                      {[...Array(5)].map((_, i) => (
-                        <span key={i}>{i < review.rating ? '★' : '☆'}</span>
-                      ))}
-                    </div>
-                  </div>
-                  
-                  <p className="text-gray-700 mt-2 mb-3">{review.comment}</p>
-
-                  {/* Owner Reply Display */}
-                  {review.reply && (
-                    <div className="bg-gray-50 p-4 rounded-lg ml-8 mt-3 border-l-4 border-blue-500">
-                      <p className="text-sm font-semibold text-gray-900 mb-1">Response from Owner</p>
-                      <p className="text-sm text-gray-600">{review.reply}</p>
-                    </div>
-                  )}
-
-                  {/* Reply Input (Owner Only) */}
-                  {!review.reply && (currentUser?.role === 'admin' || (currentUser?.role === 'owner' && hotel.owner?.name === currentUser?.name)) && (
-                    <div className="ml-8 mt-3">
-                      {replyingTo === review.id ? (
-                        <div className="bg-gray-50 p-4 rounded-lg">
-                          <textarea
-                            className="w-full p-2 border border-gray-300 rounded-md text-sm mb-2 focus:ring-blue-500 focus:border-blue-500"
-                            placeholder="Write your reply..."
-                            rows={3}
-                            value={replyText}
-                            onChange={(e) => setReplyText(e.target.value)}
-                          />
-                          <div className="flex justify-end gap-2">
-                            <button
-                              onClick={() => {
-                                setReplyingTo(null);
-                                setReplyText('');
-                              }}
-                              className="px-3 py-1.5 text-xs font-medium text-gray-700 hover:text-gray-900"
-                            >
-                              {t('common.cancel')}
-                            </button>
-                            <button
-                              onClick={() => handleReplySubmit(review.id)}
-                              className="px-3 py-1.5 text-xs font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700"
-                            >
-                              Post Reply
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <button
-                          onClick={() => setReplyingTo(review.id)}
-                          className="text-sm text-blue-600 hover:text-blue-800 font-medium"
-                        >
-                          Reply to review
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))
-            ) : (
-              <p className="text-center text-gray-500 py-8">No reviews yet. Be the first to review!</p>
-            )}
-          </div>
         </div>
       </div>
 

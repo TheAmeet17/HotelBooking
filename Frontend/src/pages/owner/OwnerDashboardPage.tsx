@@ -6,6 +6,7 @@ import axios from 'axios';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { AnalyticsChart } from '@/components/owner/AnalyticsChart';
+import { cn } from '@/utils';
 
 interface DashboardStats {
   totalHotels: number;
@@ -77,7 +78,7 @@ export const OwnerDashboardPage: React.FC = () => {
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
-      currency: 'NRP' // Changed to NPR as per verify script usage, though checking implementation plan
+      currency: 'NRP'
     }).format(amount).replace('NRP', 'NPR');
   };
 
@@ -152,79 +153,108 @@ export const OwnerDashboardPage: React.FC = () => {
       value: stats.totalHotels,
       icon: Building2,
       color: 'text-blue-600',
-      bgColor: 'bg-blue-100'
+      bgColor: 'bg-blue-100 dark:bg-blue-900/30'
     },
     {
       title: 'Total Rooms',
       value: stats.totalRooms,
       icon: Users,
       color: 'text-green-600',
-      bgColor: 'bg-green-100'
+      bgColor: 'bg-green-100 dark:bg-green-900/30'
     },
     {
       title: 'Total Bookings',
       value: stats.totalBookings,
       icon: Calendar,
       color: 'text-purple-600',
-      bgColor: 'bg-purple-100'
+      bgColor: 'bg-purple-100 dark:bg-purple-900/30'
     },
     {
       title: 'Total Revenue',
       value: formatCurrency(stats.totalRevenue),
       icon: DollarSign,
       color: 'text-emerald-600',
-      bgColor: 'bg-emerald-100'
+      bgColor: 'bg-emerald-100 dark:bg-emerald-900/30'
     },
     {
       title: 'Occupancy Rate',
       value: `${stats.occupancyRate}%`,
       icon: Percent,
       color: 'text-orange-600',
-      bgColor: 'bg-orange-100'
+      bgColor: 'bg-orange-100 dark:bg-orange-900/30'
     },
     {
       title: 'Growth',
       value: '+12.5%',
       icon: TrendingUp,
       color: 'text-indigo-600',
-      bgColor: 'bg-indigo-100'
+      bgColor: 'bg-indigo-100 dark:bg-indigo-900/30'
     }
   ];
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
+         <div className="flex flex-col items-center">
+          <div className="w-12 h-12 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin mb-4"></div>
+          <p className="text-slate-500 dark:text-slate-400 animate-pulse">Loading dashboard...</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Owner Dashboard</h1>
-            <p className="text-gray-600 mt-1">Manage your hotels and track performance</p>
-          </div>
+        {/* Hero Section */}
+        <div className="relative rounded-3xl overflow-hidden mb-8 shadow-2xl animate-fade-in group">
+           <div className="absolute inset-0">
+             <img 
+               src="https://images.unsplash.com/photo-1544735716-392fe2489ffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80" 
+               alt="Business Growth" 
+               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+             />
+             <div className="absolute inset-0 bg-gradient-to-r from-indigo-900/90 via-indigo-900/70 to-slate-900/50" />
+           </div>
+           
+           <div className="relative z-10 p-8 md:p-12 flex flex-col justify-center min-h-[200px]">
+              <div className="flex items-center gap-3 mb-2">
+                 <div className="p-2 bg-white/10 backdrop-blur-md rounded-lg">
+                    <TrendingUp className="w-6 h-6 text-white" />
+                 </div>
+                 <span className="text-white/80 font-medium tracking-wide uppercase text-sm">Business Overview</span>
+              </div>
+              <h1 className="text-4xl md:text-5xl font-display font-bold text-white mb-2 shadow-sm">
+                Owner <span className="text-indigo-200">Dashboard</span>
+              </h1>
+              <p className="text-indigo-50 text-lg md:text-xl max-w-xl leading-relaxed">
+                Track your property's performance and manage your hospitality business with ease.
+              </p>
+           </div>
+        </div>
+
+        {/* Controls Bar */}
+        <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4 animate-slide-up">
+           <div /> {/* Spacer for alignment */}
           <div className="flex items-center gap-4">
-            <div className="flex bg-white rounded-lg p-1 border shadow-sm">
+            <div className="flex bg-white dark:bg-slate-900 rounded-lg p-1 border border-slate-200 dark:border-slate-800 shadow-sm">
               {['day', 'week', 'month', 'year'].map((p) => (
                 <button
                   key={p}
                   onClick={() => setPeriod(p)}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-colors capitalize ${
+                  className={cn(
+                    "px-4 py-2 rounded-md text-sm font-medium transition-all capitalize",
                     period === p
-                      ? 'bg-primary-600 text-white'
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`}
+                      ? "bg-primary-600 text-white shadow-md shadow-primary-500/20"
+                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  )}
                 >
                   {p}
                 </button>
               ))}
             </div>
-            <Button onClick={generatePDF} variant="outline" className="flex items-center gap-2">
+            <Button onClick={generatePDF} variant="outline" className="flex items-center gap-2 rounded-lg">
               <Download className="h-4 w-4" />
               Export Report
             </Button>
@@ -236,15 +266,15 @@ export const OwnerDashboardPage: React.FC = () => {
           {statCards.map((stat, index) => {
             const Icon = stat.icon;
             return (
-              <Card key={index}>
+              <Card key={index} variant="glass" className="hover:shadow-lg transition-all animate-slide-up" style={{ animationDelay: `${index * 50}ms` }}>
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-medium text-gray-600">{stat.title}</p>
-                      <p className="text-2xl font-bold text-gray-900 mt-2">{stat.value}</p>
+                      <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{stat.title}</p>
+                      <p className="text-2xl font-bold text-slate-900 dark:text-white mt-2">{stat.value}</p>
                     </div>
-                    <div className={`${stat.bgColor} p-3 rounded-lg`}>
-                      <Icon className={`h-6 w-6 ${stat.color}`} />
+                    <div className={cn(stat.bgColor, "p-3 rounded-xl shadow-sm")}>
+                      <Icon className={cn("h-6 w-6", stat.color)} />
                     </div>
                   </div>
                 </CardContent>
@@ -254,96 +284,102 @@ export const OwnerDashboardPage: React.FC = () => {
         </div>
 
         {/* Charts Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-          <AnalyticsChart
-            title="Revenue Trend"
-            data={revenueChartData}
-            dataKey="revenue"
-            xAxisKey="date"
-            type="area"
-            color="#059669"
-          />
-          <AnalyticsChart
-            title="Revenue by Hotel"
-            data={hotelRevenueData}
-            dataKey="revenue"
-            xAxisKey="hotel"
-            type="bar"
-            color="#4f46e5"
-          />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8 animate-slide-up animate-delay-200">
+           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6">
+              <AnalyticsChart
+                title="Revenue Trend"
+                data={revenueChartData}
+                dataKey="revenue"
+                xAxisKey="date"
+                type="area"
+                color="#0ea5e9"
+              />
+           </div>
+           
+           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6">
+              <AnalyticsChart
+                title="Revenue by Hotel"
+                data={hotelRevenueData}
+                dataKey="revenue"
+                xAxisKey="hotel"
+                type="bar"
+                color="#6366f1"
+              />
+           </div>
         </div>
 
         {/* Recent Bookings */}
-        <Card>
+        <Card variant="glass" className="animate-slide-up animate-delay-300">
           <CardHeader>
-            <CardTitle>Recent Bookings</CardTitle>
+            <CardTitle className="text-xl font-bold text-slate-900 dark:text-white">Recent Bookings</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
+              <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
+                <thead className="bg-slate-50 dark:bg-slate-900/50">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                       Hotel
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                       Room Type
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                       Guest
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                       Check-in
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                       Check-out
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                       Status
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                       Amount
                     </th>
                   </tr>
                 </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
+                <tbody className="bg-white dark:bg-slate-900 divide-y divide-slate-200 dark:divide-slate-800">
                   {recentBookings.length > 0 ? (
                     recentBookings.map((booking) => (
-                      <tr key={booking.id}>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                      <tr key={booking.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900 dark:text-white">
                           {booking.hotelName}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-slate-400">
                           {booking.roomType}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-slate-400">
                           {booking.user || 'Guest'}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-slate-400">
                           {formatDate(booking.checkIn)}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 dark:text-slate-400">
                           {formatDate(booking.checkOut)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                            booking.paymentStatus === 'success'
-                              ? 'bg-green-100 text-green-800'
+                          <span className={cn(
+                            "px-2.5 py-0.5 inline-flex text-xs leading-5 font-bold rounded-full uppercase tracking-wide",
+                            booking.paymentStatus === 'success' || booking.paymentStatus === 'paid'
+                              ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 border border-green-200 dark:border-green-800'
                               : booking.paymentStatus === 'pending'
-                              ? 'bg-yellow-100 text-yellow-800'
-                              : 'bg-red-100 text-red-800'
-                          }`}>
+                              ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400 border border-yellow-200 dark:border-yellow-800'
+                              : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400 border border-red-200 dark:border-red-800'
+                          )}>
                             {booking.paymentStatus}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900 dark:text-white font-medium">
                           {formatCurrency(booking.amount)}
                         </td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={7} className="px-6 py-8 text-center text-gray-500">
+                      <td colSpan={7} className="px-6 py-12 text-center text-slate-500 dark:text-slate-400">
                         No recent bookings found
                       </td>
                     </tr>

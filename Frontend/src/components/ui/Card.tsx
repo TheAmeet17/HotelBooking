@@ -3,12 +3,15 @@ import { cn } from '@/utils';
 
 const Card = React.forwardRef<
   HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
+  React.HTMLAttributes<HTMLDivElement> & { variant?: 'default' | 'glass' | 'interactive' }
+>(({ className, variant = 'default', ...props }, ref) => (
   <div
     ref={ref}
     className={cn(
-      'rounded-lg border bg-white text-gray-900 shadow-sm',
+      'rounded-2xl border transition-all duration-300',
+      variant === 'default' && 'bg-white text-slate-900 shadow-sm border-slate-200 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100',
+      variant === 'glass' && 'glass text-slate-900 dark:text-slate-100',
+      variant === 'interactive' && 'bg-white text-slate-900 shadow-sm border-slate-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary-500/10 hover:border-primary-200 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-100 dark:hover:border-primary-900 cursor-pointer',
       className
     )}
     {...props}
@@ -35,7 +38,7 @@ const CardTitle = React.forwardRef<
   <h3
     ref={ref}
     className={cn(
-      'text-2xl font-semibold leading-none tracking-tight',
+      'text-2xl font-display font-semibold leading-none tracking-tight text-slate-900 dark:text-white',
       className
     )}
     {...props}
@@ -49,7 +52,7 @@ const CardDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <p
     ref={ref}
-    className={cn('text-sm text-gray-500', className)}
+    className={cn('text-sm text-slate-500 dark:text-slate-400', className)}
     {...props}
   />
 ));

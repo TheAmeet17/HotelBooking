@@ -35,23 +35,28 @@ export const Modal: React.FC<ModalProps> = ({
 }) => {
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
+      {/* Backdrop with blur */}
+      {isOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out" />
+      )}
+      
       <DialogContent
         className={cn(
-          'fixed left-[50%] top-[50%] z-50 grid w-full translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 sm:rounded-lg',
+          'fixed left-[50%] top-[50%] z-50 grid w-full translate-x-[-50%] translate-y-[-50%] gap-4 border bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl p-6 shadow-2xl duration-300 data-[state=open]:animate-scale-in data-[state=closed]:animate-zoom-out sm:rounded-2xl border-white/20 dark:border-white/10',
           sizeClasses[size],
           className
         )}
       >
         {(title || showCloseButton) && (
-          <DialogHeader className="flex flex-row items-center justify-between">
-            <div className="flex-1">
+          <DialogHeader className="flex flex-row items-center justify-between pb-2">
+            <div className="flex-1 space-y-1">
               {title && (
-                <DialogTitle className="text-lg font-semibold">
+                <DialogTitle className="text-xl font-display font-semibold tracking-tight text-slate-900 dark:text-white">
                   {title}
                 </DialogTitle>
               )}
               {description && (
-                <DialogDescription className="text-sm text-muted-foreground mt-1">
+                <DialogDescription className="text-sm text-slate-500 dark:text-slate-400">
                   {description}
                 </DialogDescription>
               )}
@@ -61,7 +66,7 @@ export const Modal: React.FC<ModalProps> = ({
                 variant="ghost"
                 size="icon"
                 onClick={onClose}
-                className="h-6 w-6 p-0"
+                className="h-8 w-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
                 <X className="h-4 w-4" />
                 <span className="sr-only">Close</span>
@@ -69,7 +74,7 @@ export const Modal: React.FC<ModalProps> = ({
             )}
           </DialogHeader>
         )}
-        <div className="overflow-y-auto max-h-[80vh]">
+        <div className="overflow-y-auto max-h-[80vh] scrollbar-thin">
           {children}
         </div>
       </DialogContent>
@@ -108,13 +113,14 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
       title={title}
       size="sm"
     >
-      <div className="space-y-4">
-        <p className="text-sm text-muted-foreground">{description}</p>
-        <div className="flex justify-end space-x-2">
+      <div className="space-y-6">
+        <p className="text-sm text-slate-500 dark:text-slate-400">{description}</p>
+        <div className="flex justify-end space-x-3">
           <Button
             variant="outline"
             onClick={onClose}
             disabled={loading}
+            className="rounded-xl"
           >
             {cancelText}
           </Button>
@@ -122,6 +128,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
             variant={variant}
             onClick={onConfirm}
             loading={loading}
+            className="rounded-xl shadow-lg"
           >
             {confirmText}
           </Button>
