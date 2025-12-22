@@ -82,3 +82,17 @@ export const getHotelRating = async (req: Request, res: Response, next: NextFunc
     next(new AppError(error.message || 'Failed to fetch hotel rating', 500));
   }
 };
+
+export const replyToReview = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const userId = (req as any).user.userId;
+    const reviewId = parseInt(req.params.id);
+    const { reply } = req.body;
+    
+    const result = await reviewService.replyToReviewService(reviewId, userId, reply);
+    
+    res.status(200).json(result);
+  } catch (error: any) {
+    next(new AppError(error.message || 'Failed to reply to review', 500));
+  }
+};

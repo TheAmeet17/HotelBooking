@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { CurrencyProvider } from '@/contexts/CurrencyContext';
 import { NotificationProvider } from '@/contexts/NotificationContext';
 import { Layout } from '@/components/layout/Layout';
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
@@ -26,6 +27,7 @@ import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
 import { AdminHotelsPage } from '@/pages/admin/AdminHotelsPage';
 import { PaymentVerifyPage } from '@/pages/payment/PaymentVerifyPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { NotificationsPage } from '@/pages/NotificationsPage';
 
 // Create a client
 const queryClient = new QueryClient({
@@ -50,59 +52,65 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <Router>
         <AuthProvider>
-          <NotificationProvider>
-            <div className="min-h-screen bg-gray-50">
-              <Routes>
-                {/* Public Routes */}
-                <Route path="/" element={<Layout />}>
-                  <Route index element={<HomePage />} />
-                  <Route path="search" element={<HotelSearchPage />} />
-                  <Route path="hotels/:id" element={<HotelDetailPage />} />
-                  <Route path="login" element={<LoginPage />} />
-                  <Route path="register" element={<RegisterPage />} />
-                </Route>
-
-                {/* Payment Verification Route (Public) */}
-                <Route path="/payment/verify" element={<PaymentVerifyPage />} />
-
-                {/* Protected User Routes */}
-                <Route element={<ProtectedRoute />}>
-                  <Route path="/user" element={<Layout />}>
-                    <Route path="dashboard" element={<UserDashboardPage />} />
-                    <Route path="bookings" element={<UserBookingsPage />} />
-                    <Route path="profile" element={<UserProfilePage />} />
+          <CurrencyProvider>
+            <NotificationProvider>
+              <div className="min-h-screen bg-gray-50">
+                <Routes>
+                  {/* Public Routes */}
+                  <Route path="/" element={<Layout />}>
+                    <Route index element={<HomePage />} />
+                    <Route path="search" element={<HotelSearchPage />} />
+                    <Route path="hotels/:id" element={<HotelDetailPage />} />
+                    <Route path="login" element={<LoginPage />} />
+                    <Route path="register" element={<RegisterPage />} />
                   </Route>
-                </Route>
-
-                {/* Protected Owner Routes */}
-                <Route element={<OwnerRoute />}>
-                  <Route path="/owner" element={<Layout />}>
-                    <Route path="dashboard" element={<OwnerDashboardPage />} />
-                    <Route path="hotels" element={<OwnerHotelsPage />} />
-                    <Route path="bookings" element={<OwnerBookingsPage />} />
-                    <Route path="revenue" element={<OwnerRevenuePage />} />
+  
+                  {/* Payment Verification Route (Public) */}
+                  <Route path="/payment/verify" element={<PaymentVerifyPage />} />
+  
+                  {/* Protected User Routes */}
+                  <Route element={<ProtectedRoute />}>
+                    <Route path="/user" element={<Layout />}>
+                      <Route path="dashboard" element={<UserDashboardPage />} />
+                      <Route path="bookings" element={<UserBookingsPage />} />
+                      <Route path="profile" element={<UserProfilePage />} />
+                    </Route>
+                    {/* Notifications - accessible to all authenticated users */}
+                    <Route path="/notifications" element={<Layout />}>
+                      <Route index element={<NotificationsPage />} />
+                    </Route>
                   </Route>
-                </Route>
-
-                {/* Protected Admin Routes */}
-                <Route element={<AdminRoute />}>
-                  <Route path="/admin" element={<Layout />}>
-                    <Route path="dashboard" element={<AdminDashboardPage />} />
-                    <Route path="users" element={<AdminUsersPage />} />
-                    <Route path="hotels" element={<AdminHotelsPage />} />
+  
+                  {/* Protected Owner Routes */}
+                  <Route element={<OwnerRoute />}>
+                    <Route path="/owner" element={<Layout />}>
+                      <Route path="dashboard" element={<OwnerDashboardPage />} />
+                      <Route path="hotels" element={<OwnerHotelsPage />} />
+                      <Route path="bookings" element={<OwnerBookingsPage />} />
+                      <Route path="revenue" element={<OwnerRevenuePage />} />
+                    </Route>
                   </Route>
-                </Route>
-
-                {/* Redirects */}
-                <Route path="/dashboard" element={<Navigate to="/user/dashboard" replace />} />
-                <Route path="/profile" element={<Navigate to="/user/profile" replace />} />
-                <Route path="/bookings" element={<Navigate to="/user/bookings" replace />} />
-
-                {/* 404 Route */}
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-            </div>
-          </NotificationProvider>
+  
+                  {/* Protected Admin Routes */}
+                  <Route element={<AdminRoute />}>
+                    <Route path="/admin" element={<Layout />}>
+                      <Route path="dashboard" element={<AdminDashboardPage />} />
+                      <Route path="users" element={<AdminUsersPage />} />
+                      <Route path="hotels" element={<AdminHotelsPage />} />
+                    </Route>
+                  </Route>
+  
+                  {/* Redirects */}
+                  <Route path="/dashboard" element={<Navigate to="/user/dashboard" replace />} />
+                  <Route path="/profile" element={<Navigate to="/user/profile" replace />} />
+                  <Route path="/bookings" element={<Navigate to="/user/bookings" replace />} />
+  
+                  {/* 404 Route */}
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </div>
+            </NotificationProvider>
+          </CurrencyProvider>
         </AuthProvider>
       </Router>
       <ReactQueryDevtools initialIsOpen={false} />

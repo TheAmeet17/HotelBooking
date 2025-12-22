@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import prisma from '../connect/prisma';
+import * as notificationService from './notificationService';
 
 export const getAllUsersService = async (page: number = 1, limit: number = 10, search: string = '') => {
   const skip = (page - 1) * limit;
@@ -85,6 +86,16 @@ export const updateUserApprovalService = async (userId: number, isApproved: bool
       is_approved: true
     }
   });
+
+  // Notify User explicitly
+  if (isApproved) {
+     await notificationService.createNotificationService({
+       userId: userId,
+       title: 'Account Approved',
+       message: 'Your account has been approved. You can now access all features.',
+       type: 'success'
+     });
+  }
 
   return {
     message: `User ${isApproved ? 'approved' : 'rejected'} successfully`,
@@ -216,7 +227,10 @@ export const getAllHotelsService = async (page: number = 1, limit: number = 10, 
 
 export const updateHotelApprovalService = async (hotelId: number, isActive: boolean) => {
   const hotel = await prisma.hotel.findUnique({
-    where: { hotel_id: hotelId }
+    where: { hotel_id: hotelId },
+    include: {
+      owner: true
+    }
   });
 
   if (!hotel) {
@@ -235,6 +249,22 @@ export const updateHotelApprovalService = async (hotelId: number, isActive: bool
       }
     }
   });
+
+  // Notify Owner
+  if (hotel.owner) {
+     const ownerUser = await prisma.user.findFirst({
+       where: { name: hotel.owner.name, role: 'owner' }
+     });
+     
+     if (ownerUser) {
+        await notificationService.createNotificationService({
+          userId: ownerUser.user_id,
+          title: 'Hotel Status Update',
+          message: `Your hotel "${updatedHotel.name}" is now ${isActive ? 'Active' : 'Inactive'}.`,
+          type: isActive ? 'success' : 'warning'
+        });
+     }
+  }
 
   return {
     message: `Hotel ${isActive ? 'approved' : 'rejected'} successfully`,

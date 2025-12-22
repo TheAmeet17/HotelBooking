@@ -3,6 +3,8 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNotifications } from '@/contexts/NotificationContext';
 import { Button } from '@/components/ui/Button';
+import { LanguageSwitcher } from '@/components/common/LanguageSwitcher';
+import { CurrencySwitcher } from '@/components/common/CurrencySwitcher';
 import { 
   Search, 
   Bell, 
@@ -39,7 +41,6 @@ export const Header: React.FC = () => {
   const userNavigation = user?.role === 'customer' ? [
     { name: 'Dashboard', href: '/user/dashboard', icon: User },
     { name: 'My Bookings', href: '/user/bookings', icon: Building2 },
-    { name: 'Profile', href: '/user/profile', icon: Settings },
   ] : user?.role === 'owner' ? [
     { name: 'Dashboard', href: '/owner/dashboard', icon: User },
     { name: 'My Hotels', href: '/owner/hotels', icon: Building2 },
@@ -89,6 +90,12 @@ export const Header: React.FC = () => {
 
           {/* Right side */}
           <div className="flex items-center space-x-4">
+            {/* Global Switchers (Desktop) */}
+            <div className="hidden md:flex items-center space-x-2">
+              <CurrencySwitcher />
+              <LanguageSwitcher />
+            </div>
+
             {/* Search Button */}
             <Button
               variant="ghost"
@@ -197,6 +204,10 @@ export const Header: React.FC = () => {
         {/* Mobile Navigation */}
         {isMobileMenuOpen && (
           <div className="md:hidden border-t border-gray-200 py-4">
+            <div className="flex items-center justify-between px-4 mb-4">
+                <CurrencySwitcher />
+                <LanguageSwitcher />
+            </div>
             <div className="space-y-1">
               {navigation.map((item) => {
                 const isActive = location.pathname === item.href;

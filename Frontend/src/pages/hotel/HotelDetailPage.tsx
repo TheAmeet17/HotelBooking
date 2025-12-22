@@ -3,6 +3,9 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { apiService } from '@/services/api';
 import { BookingModal } from '@/components/booking/BookingModal';
 import { CheckCircle } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { useTranslation } from 'react-i18next';
+import { useCurrency } from '@/contexts/CurrencyContext';
 
 // Safe date formatter
 const formatDate = (date: any): string => {
@@ -17,30 +20,43 @@ const formatDate = (date: any): string => {
   }
 };
 
-// Safe price formatter
-const formatPrice = (price: any): string => {
-  try {
-    if (price === null || price === undefined) return '0.00';
-    const numPrice = typeof price === 'number' ? price : parseFloat(price.toString());
-    if (isNaN(numPrice)) return '0.00';
-    return numPrice.toFixed(2);
-  } catch (error) {
-    console.error('Price formatting error:', error);
-    return '0.00';
-  }
-};
-
 export const HotelDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user: currentUser } = useAuth();
+  const { t } = useTranslation();
+  const { formatPrice } = useCurrency();
   const [hotel, setHotel] = useState<any>(null);
-  const [rooms, setRooms] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingRooms, setLoadingRooms] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState<any>(null);
   const [bookingSuccess, setBookingSuccess] = useState(false);
+  
+  // Reply State
+  const [replyingTo, setReplyingTo] = useState<number | null>(null);
+  const [replyText, setReplyText] = useState('');
+
+  const handleReplySubmit = async (reviewId: number) => {
+    try {
+      if (!replyText.trim()) return;
+      await apiService.replyToReview(reviewId, replyText);
+      
+      // Update local state to show reply immediately
+      setHotel((prev: any) => ({
+        ...prev,
+        reviews: prev.reviews.map((r: any) => 
+          r.id === reviewId ? { ...r, reply: replyText } : r
+        )
+      }));
+      
+      setReplyingTo(null);
+      setReplyText('');
+    } catch (err) {
+      console.error('Failed to submit reply:', err);
+      alert(t('common.error'));
+    }
+  };
 
   useEffect(() => {
     const fetchHotelDetails = async () => {
@@ -49,28 +65,18 @@ export const HotelDetailPage: React.FC = () => {
       try {
         setLoading(true);
         setError(null);
-        console.log('Fetching hotel details for ID:', id);
-        const [hotelData, roomsData] = await Promise.all([
-          apiService.getHotelById(id),
-          apiService.getHotelRooms(id)
-        ]);
-        
-        console.log('Received hotel data:', hotelData);
-        console.log('Received rooms data:', roomsData);
-        
+        const hotelData = await apiService.getHotelById(id);
         setHotel(hotelData);
-        setRooms(roomsData);
       } catch (err: any) {
         console.error('Error fetching data:', err);
-        setError(err.response?.data?.message || err.message || 'Failed to load hotel details');
+        setError(err.response?.data?.message || err.message || t('common.error'));
       } finally {
         setLoading(false);
-        setLoadingRooms(false);
       }
     };
 
     fetchHotelDetails();
-  }, [id]);
+  }, [id, t]);
 
   const handleBookRoom = (room: any) => {
     setSelectedRoom(room);
@@ -112,13 +118,13 @@ export const HotelDetailPage: React.FC = () => {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
             </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">Error Loading Hotel</h3>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">{t('common.error')}</h3>
             <p className="text-gray-600 mb-4">{error}</p>
             <button
               onClick={() => navigate('/')}
               className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700"
             >
-              Back to Home
+              {t('common.back_home')}
             </button>
           </div>
         </div>
@@ -144,8 +150,6 @@ export const HotelDetailPage: React.FC = () => {
     );
   }
 
-  console.log('Rendering hotel details for:', hotel);
-
   return (
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -153,7 +157,7 @@ export const HotelDetailPage: React.FC = () => {
         {bookingSuccess && (
           <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg flex items-center">
             <CheckCircle className="w-5 h-5 text-green-600 mr-3 flex-shrink-0" />
-            <p className="text-green-800 font-medium">Booking created successfully! Redirecting to your bookings...</p>
+            <p className="text-green-800 font-medium">{t('common.success')}</p>
           </div>
         )}
         {/* Back Button */}
@@ -162,103 +166,10 @@ export const HotelDetailPage: React.FC = () => {
           className="mb-4 inline-flex items-center text-blue-600 hover:text-blue-800"
         >
           <svg className="w-5 h-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
           Back
         </button>
-
-        {/* Available Rooms Section */}
-        <div className="bg-white rounded-lg shadow-lg overflow-hidden mb-6 p-6">
-          <h2 className="text-2xl font-bold text-gray-800 mb-6">Available Rooms</h2>
-          
-          {loadingRooms ? (
-            <div className="animate-pulse space-y-4">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="border rounded-lg p-4">
-                  <div className="h-6 bg-gray-200 rounded w-1/4 mb-4"></div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="h-48 bg-gray-200 rounded"></div>
-                    <div className="space-y-2">
-                      <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-                      <div className="h-4 bg-gray-200 rounded w-1/2"></div>
-                      <div className="h-4 bg-gray-200 rounded w-2/3"></div>
-                    </div>
-                    <div className="flex flex-col justify-between">
-                      <div className="h-6 bg-gray-200 rounded w-1/3"></div>
-                      <div className="h-10 bg-gray-200 rounded w-full mt-4"></div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : rooms.length > 0 ? (
-            <div className="space-y-6">
-              {rooms.map((room) => (
-                <div key={room.room_id} className="border rounded-lg overflow-hidden">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-6">
-                    {/* Room Image */}
-                    <div className="h-48 md:h-full">
-                      <img
-                        src={room.image_url || 'https://via.placeholder.com/300x200?text=No+Image'}
-                        alt={room.room_type}
-                        className="w-full h-full object-cover rounded-lg"
-                      />
-                    </div>
-                    
-                    {/* Room Details */}
-                    <div className="flex flex-col justify-between">
-                      <div>
-                        <h3 className="text-xl font-semibold text-gray-800">{room.room_type}</h3>
-                        <p className="text-gray-600 mt-2">
-                          {room.description || 'Comfortable room with modern amenities'}
-                        </p>
-                        <div className="mt-3 space-y-1">
-                          <p className="text-sm text-gray-600">
-                            <span className="font-medium">Max Guests:</span> {room.max_guests || 'N/A'}
-                          </p>
-                          <p className="text-sm text-gray-600">
-                            <span className="font-medium">Beds:</span> {room.bed_type || 'N/A'}
-                          </p>
-                          <p className="text-sm text-gray-600">
-                            <span className="font-medium">Room Size:</span> {room.room_size ? `${room.room_size} sq.ft` : 'N/A'}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    {/* Price and Booking */}
-                    <div className="flex flex-col justify-between">
-                      <div className="text-right">
-                        <p className="text-2xl font-bold text-blue-600">
-                          ${room.price_per_night?.toFixed(2) || '0.00'}
-                          <span className="text-sm font-normal text-gray-500"> / night</span>
-                        </p>
-                        <p className="text-sm text-green-600 mt-1">
-                          {room.availability ? 'Available' : 'Not Available'}
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => handleBookRoom(room)}
-                        disabled={!room.availability}
-                        className={`w-full py-2 px-4 rounded-lg font-medium ${
-                          room.availability
-                            ? 'bg-blue-600 text-white hover:bg-blue-700'
-                            : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                        }`}
-                      >
-                        {room.availability ? 'Book Now' : 'Not Available'}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-8">
-              <p className="text-gray-500">No rooms available for this hotel.</p>
-            </div>
-          )}
-        </div>
 
         {/* Hotel Header with Image */}
         <div className="bg-white rounded-lg shadow-lg overflow-hidden mb-6">
@@ -314,9 +225,9 @@ export const HotelDetailPage: React.FC = () => {
             </div>
 
             {/* Rooms */}
-            {hotel.rooms && Array.isArray(hotel.rooms) && hotel.rooms.length > 0 && (
-              <div className="bg-white rounded-lg shadow p-6">
-                <h2 className="text-xl font-semibold text-gray-900 mb-4">Available Rooms</h2>
+            <div className="bg-white rounded-lg shadow p-6">
+              <h2 className="text-xl font-semibold text-gray-900 mb-4">Available Rooms</h2>
+              {hotel.rooms && Array.isArray(hotel.rooms) && hotel.rooms.length > 0 ? (
                 <div className="space-y-4">
                   {hotel.rooms.map((room: any) => (
                     <div key={room.room_id} className="border border-gray-200 rounded-lg overflow-hidden hover:border-blue-300 transition-colors">
@@ -357,7 +268,9 @@ export const HotelDetailPage: React.FC = () => {
                           
                           <div className="flex justify-between items-end mt-4">
                             <div>
-                              <p className="text-2xl font-bold text-blue-600">NPR {formatPrice(room.price)}</p>
+                              <p className="text-2xl font-bold text-blue-600">
+                                <span className="text-sm text-gray-500 mr-1">{formatPrice(room.price)}</span>
+                              </p>
                               <p className="text-sm text-gray-500">/night</p>
                             </div>
                             {room.availability && (
@@ -365,7 +278,7 @@ export const HotelDetailPage: React.FC = () => {
                                 onClick={() => handleBookRoom(room)}
                                 className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
                               >
-                                Book Room
+                                {t('common.book_now')}
                               </button>
                             )}
                           </div>
@@ -374,8 +287,12 @@ export const HotelDetailPage: React.FC = () => {
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
+              ) : (
+                <div className="text-center py-8">
+                  <p className="text-gray-500">No rooms available for this hotel.</p>
+                </div>
+              )}
+            </div>
 
             {/* Recent Bookings */}
             {hotel.recentBookings && Array.isArray(hotel.recentBookings) && hotel.recentBookings.length > 0 && (
@@ -460,8 +377,106 @@ export const HotelDetailPage: React.FC = () => {
                 onClick={() => handleBookRoom(hotel.rooms[0])}
                 className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg font-semibold hover:bg-blue-700 transition-colors shadow-lg"
               >
-                Book Now
+                {t('common.book_now')}
               </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Reviews Section */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
+        <div className="bg-white rounded-lg shadow p-6">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-xl font-semibold text-gray-900">Guest Reviews</h2>
+            <div className="flex items-center">
+              <span className="text-yellow-400 mr-1">★</span>
+              <span className="font-semibold text-lg text-gray-900">
+                {hotel.reviews && hotel.reviews.length > 0
+                  ? (hotel.reviews.reduce((acc: any, rev: any) => acc + rev.rating, 0) / hotel.reviews.length).toFixed(1)
+                  : 'New'}
+              </span>
+              <span className="text-gray-500 text-sm ml-1">
+                ({hotel.reviews ? hotel.reviews.length : 0} reviews)
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-6">
+            {hotel.reviews && hotel.reviews.length > 0 ? (
+              hotel.reviews.map((review: any) => (
+                <div key={review.id} className="border-b border-gray-100 last:border-0 pb-6 last:pb-0">
+                  <div className="flex justify-between items-start mb-2">
+                    <div className="flex items-center">
+                      <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-gray-500 font-semibold mr-3">
+                        {review.userName ? review.userName.charAt(0).toUpperCase() : 'G'}
+                      </div>
+                      <div>
+                        <p className="font-medium text-gray-900">{review.userName || 'Guest'}</p>
+                        <p className="text-sm text-gray-500">{formatDate(review.createdAt)}</p>
+                      </div>
+                    </div>
+                    <div className="flex text-yellow-400 text-sm">
+                      {[...Array(5)].map((_, i) => (
+                        <span key={i}>{i < review.rating ? '★' : '☆'}</span>
+                      ))}
+                    </div>
+                  </div>
+                  
+                  <p className="text-gray-700 mt-2 mb-3">{review.comment}</p>
+
+                  {/* Owner Reply Display */}
+                  {review.reply && (
+                    <div className="bg-gray-50 p-4 rounded-lg ml-8 mt-3 border-l-4 border-blue-500">
+                      <p className="text-sm font-semibold text-gray-900 mb-1">Response from Owner</p>
+                      <p className="text-sm text-gray-600">{review.reply}</p>
+                    </div>
+                  )}
+
+                  {/* Reply Input (Owner Only) */}
+                  {!review.reply && (currentUser?.role === 'admin' || (currentUser?.role === 'owner' && hotel.owner?.name === currentUser?.name)) && (
+                    <div className="ml-8 mt-3">
+                      {replyingTo === review.id ? (
+                        <div className="bg-gray-50 p-4 rounded-lg">
+                          <textarea
+                            className="w-full p-2 border border-gray-300 rounded-md text-sm mb-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="Write your reply..."
+                            rows={3}
+                            value={replyText}
+                            onChange={(e) => setReplyText(e.target.value)}
+                          />
+                          <div className="flex justify-end gap-2">
+                            <button
+                              onClick={() => {
+                                setReplyingTo(null);
+                                setReplyText('');
+                              }}
+                              className="px-3 py-1.5 text-xs font-medium text-gray-700 hover:text-gray-900"
+                            >
+                              {t('common.cancel')}
+                            </button>
+                            <button
+                              onClick={() => handleReplySubmit(review.id)}
+                              className="px-3 py-1.5 text-xs font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700"
+                            >
+                              Post Reply
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => setReplyingTo(review.id)}
+                          className="text-sm text-blue-600 hover:text-blue-800 font-medium"
+                        >
+                          Reply to review
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))
+            ) : (
+              <p className="text-center text-gray-500 py-8">No reviews yet. Be the first to review!</p>
             )}
           </div>
         </div>

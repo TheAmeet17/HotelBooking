@@ -166,7 +166,11 @@ export const verifyKhaltiPaymentService = async (pidx: string, bookingId: number
         status: 'processing'
       },
       include: {
-        booking: true
+        booking: {
+          include: {
+            user: true
+          }
+        }
       }
     });
 
@@ -204,7 +208,10 @@ export const verifyKhaltiPaymentService = async (pidx: string, bookingId: number
         id: updatedPayment.payment_id,
         bookingId: updatedPayment.booking_id,
         amount: updatedPayment.amount,
-        status: updatedPayment.status
+        status: updatedPayment.status,
+        userEmail: payment.booking.user.email,
+        userName: payment.booking.user.name,
+        transactionId: khaltiData.idx || khaltiData.pidx
       },
       khaltiData
     };

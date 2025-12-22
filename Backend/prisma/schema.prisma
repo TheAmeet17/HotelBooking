@@ -87,6 +87,7 @@ model Booking {
   start_date     DateTime
   end_date       DateTime
   payment_status String   @default("pending")
+  guest_info     Json?    // Stores array of {name, age, etc}
   total_amount   Decimal  @db.Decimal(10, 2)
   created_at     DateTime @default(now())
 
@@ -105,6 +106,7 @@ model Payment {
   commission     Decimal  @db.Decimal(10, 2) // deducted by platform
   payout_method  String   @db.VarChar(50)
   status         String   @default("processing")
+  refund_status  String?  @default("none") // "none", "requested", "processed", "rejected"
   created_at     DateTime @default(now())
 
   booking        Booking  @relation(fields: [booking_id], references: [booking_id])
@@ -118,6 +120,7 @@ model Review {
   user_id     Int
   rating      Int
   comment     String?
+  reply       String?  @db.Text
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
 

@@ -238,6 +238,10 @@ class ApiService {
     return this.put<Booking>(`/bookings/${id}`, bookingData);
   }
 
+  async modifyBooking(id: string | number, modificationData: { start_date: string; end_date: string }): Promise<any> {
+    return this.put<any>(`/bookings/${id}/modify`, modificationData);
+  }
+
   async cancelBooking(id: string): Promise<any> {
     return this.delete<any>(`/bookings/${id}`);
   }
@@ -281,6 +285,10 @@ class ApiService {
     return this.delete<void>(`/reviews/${id}`);
   }
 
+  async replyToReview(id: string | number, reply: string): Promise<Review> {
+    return this.post<Review>(`/reviews/${id}/reply`, { reply });
+  }
+
   // Notification APIs
   async getNotifications(): Promise<Notification[]> {
     return this.get<Notification[]>('/notifications');
@@ -316,16 +324,20 @@ class ApiService {
     return this.get<User[]>('/admin/users');
   }
 
-  async updateUserApproval(id: string, isActive: boolean): Promise<User> {
-    return this.put<User>(`/admin/users/${id}/approval`, { isActive });
+  async updateUserApproval(id: string, isApproved: boolean): Promise<User> {
+    return this.put<User>(`/admin/users/${id}/approval`, { isApproved });
   }
 
   async getAdminHotels(): Promise<Hotel[]> {
     return this.get<Hotel[]>('/admin/hotels');
   }
 
-  async updateHotelApproval(id: string, isApproved: boolean): Promise<Hotel> {
-    return this.put<Hotel>(`/admin/hotels/${id}/approval`, { isApproved });
+  async updateHotelApproval(id: string, isActive: boolean): Promise<Hotel> {
+    return this.put<Hotel>(`/admin/hotels/${id}/approval`, { isActive });
+  }
+
+  async getAdminPendingApprovals(): Promise<any> {
+    return this.get<any>('/admin/pending-approvals');
   }
 
   // File Upload APIs

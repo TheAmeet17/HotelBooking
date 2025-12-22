@@ -36,6 +36,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [nights, setNights] = useState(0);
   const [totalAmount, setTotalAmount] = useState(0);
+  const [guestNames, setGuestNames] = useState<string[]>(['']); // Array to store guest names
 
   // Set minimum date to today
   const today = new Date().toISOString().split('T')[0];
@@ -85,6 +86,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           start_date: new Date(checkInDate).toISOString(),
           end_date: new Date(checkOutDate).toISOString(),
           total_amount: totalAmount,
+          guest_info: guestNames.map(name => ({ name })), // Send guest info
         }),
       });
 
@@ -233,11 +235,48 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   max="10"
                   required
                   value={guests}
-                  onChange={(e) => setGuests(parseInt(e.target.value))}
+                  onChange={(e) => {
+                    const count = parseInt(e.target.value) || 1;
+                    setGuests(count);
+                    // Resize guestNames array while preserving existing names
+                    setGuestNames(prev => {
+                      const newNames = [...prev];
+                      if (count > prev.length) {
+                        // Add empty strings for new guests
+                        return [...newNames, ...Array(count - prev.length).fill('')];
+                      } else {
+                        // Trim array if count decreased
+                        return newNames.slice(0, count);
+                      }
+                    });
+                  }}
                   className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
             </div>
+
+            {/* Guest Names Inputs */}
+            {guests > 0 && (
+              <div className="mb-4 space-y-3">
+                <label className="block text-sm font-medium text-gray-700">Guest Details</label>
+                {Array.from({ length: guests }).map((_, index) => (
+                  <div key={index}>
+                    <input
+                      type="text"
+                      required
+                      placeholder={`Guest ${index + 1} Name`}
+                      value={guestNames[index] || ''}
+                      onChange={(e) => {
+                        const newNames = [...guestNames];
+                        newNames[index] = e.target.value;
+                        setGuestNames(newNames);
+                      }}
+                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    />
+                  </div>
+                ))}
+            </div>
+            )}
 
             {/* Special Requests */}
             <div className="mb-6">

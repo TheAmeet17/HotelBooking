@@ -30,7 +30,8 @@ export const createHotelService = async (hotelData: CreateHotelData) => {
       name: hotelData.name,
       location: hotelData.location,
       description: hotelData.description || null,
-      owner_id: hotelData.owner_id
+      owner_id: hotelData.owner_id,
+      is_active: false
     },
     include: {
       owner: {
@@ -128,49 +129,96 @@ export const getHotelsService = async (filters: HotelFilters = {}) => {
 };
 
 export const getHotelDetailsService = async (hotelId: number) => {
-  const hotel = await prisma.hotel.findUnique({
-    where: { hotel_id: hotelId },
-    include: {
-      _count: {
-        select: {
-          rooms: true,
-          bookings: true
-        }
+  const hotelInclude = {
+    _count: {
+      select: {
+        rooms: true,
+        bookings: true
+      }
+    },
+    owner: {
+      select: {
+        owner_id: true,
+        name: true,
+        contact: true
+      }
+    },
+    rooms: {
+      select: {
+        room_id: true,
+        room_type: true,
+        price: true,
+        availability: true,
+        image_url: true
+      }
+    },
+    bookings: {
+      take: 5,
+      orderBy: {
+        created_at: 'desc'
       },
-      owner: {
-        select: {
-          owner_id: true,
-          name: true,
-          contact: true
+      include: {
+        user: {
+          select: {
+            name: true
+          }
         }
+      }
+    },
+    reviews: {
+      take: 10,
+      orderBy: {
+        created_at: 'desc'
       },
-      rooms: {
-        select: {
-          room_id: true,
-          room_type: true,
-          price: true,
-          availability: true,
-          image_url: true
-        }
-      },
-      bookings: {
-        take: 5,
-        orderBy: {
-          created_at: 'desc'
-        },
-        include: {
-          user: {
-            select: {
-              name: true
-            }
+      include: {
+        user: {
+          select: {
+            name: true
           }
         }
       }
     }
+  } as const;
+
+  let hotel = await prisma.hotel.findUnique({
+    where: { hotel_id: hotelId },
+    include: hotelInclude
   });
 
   if (!hotel) {
     throw new Error('Hotel not found');
+  }
+
+  // If the hotel has no rooms yet, auto-create default room types
+  if (hotel.rooms.length === 0) {
+    await prisma.room.createMany({
+      data: [
+        {
+          hotel_id: hotelId,
+          room_type: 'Family Villa',
+          price: 150
+        },
+        {
+          hotel_id: hotelId,
+          room_type: 'Standard Villa',
+          price: 85
+        },
+        {
+          hotel_id: hotelId,
+          room_type: 'Deluxe Villa',
+          price: 110
+        }
+      ]
+    });
+
+    hotel = await prisma.hotel.findUnique({
+      where: { hotel_id: hotelId },
+      include: hotelInclude
+    });
+
+    if (!hotel) {
+      throw new Error('Hotel not found');
+    }
   }
 
   return {
@@ -189,6 +237,15 @@ export const getHotelDetailsService = async (hotelId: number) => {
       checkIn: booking.start_date,
       checkOut: booking.end_date,
       paymentStatus: booking.payment_status
+    })),
+    reviews: hotel.reviews.map(review => ({
+      id: review.review_id,
+      userId: review.user_id,
+      userName: review.user.name,
+      rating: review.rating,
+      comment: review.comment,
+      reply: review.reply,
+      createdAt: review.created_at
     })),
     images: hotel.image_url ? [hotel.image_url] : [],
     createdAt: hotel.created_at,

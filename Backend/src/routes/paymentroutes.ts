@@ -7,8 +7,8 @@ import {
   bankWebhook,
   getPaymentDetails,
   getPaymentByBooking,
-  processPayout,
-  getPayoutHistory
+//   processPayout,
+//   getPayoutHistory
 } from '../controller/paymentController';
 import { authenticate, requireAuth } from '../middleware/authMiddleware';
 import { isAdmin } from '../middleware/adminMiddleware';
@@ -27,9 +27,9 @@ router.post('/initiate', authenticate, requireAuth, initiatePayment);
 router.post('/confirm', authenticate, requireAuth, confirmPayment);
 router.get('/:id', authenticate, requireAuth, getPaymentDetails);
 router.get('/booking/:bookingId', authenticate, requireAuth, getPaymentByBooking);
-router.get('/payouts/history', authenticate, requireAuth, getPayoutHistory);
+// router.get('/payouts/history', authenticate, requireAuth, getPayoutHistory);
 
 // Admin only routes
-router.post('/payouts/process', authenticate, requireAuth, isAdmin, processPayout);
+// router.post('/payouts/process', authenticate, requireAuth, isAdmin, processPayout);
 
 export default router;

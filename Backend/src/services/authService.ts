@@ -44,7 +44,7 @@ export const registerUserService = async ({ name, email, password, role, phone }
         finalRole = 'owner';
         // Auto-approve owners for development/testing
         // In production, set this to false and require admin approval
-        isApproved = true;
+        isApproved = false;
     }
 
     const user = await prisma.user.create({
@@ -70,8 +70,12 @@ export const registerUserService = async ({ name, email, password, role, phone }
     });
 
     // Generate token for the user
-    const token = createAccessToken(user.user_id, user.email, user.role);
-    const refreshToken = createAccessToken(user.user_id, user.email, user.role); // Using same function for now
+    const token = user.is_approved
+        ? createAccessToken(user.user_id, user.email, user.role)
+        : '';
+    const refreshToken = user.is_approved
+        ? createAccessToken(user.user_id, user.email, user.role) // Using same function for now
+        : '';
 
     // If registering as owner, create owner record
     if (finalRole === 'owner') {
@@ -137,7 +141,18 @@ export const loginUserService = async ({ email, password }: LoginData) => {
         throw new Error('Your account is pending approval. Please contact administrator.');
     }
 
-    const isPasswordValid = await bcrypt.compare(password, user.password);
+    // Support both hashed passwords (normal users) and a pre-seeded admin user
+    // whose password may have been inserted in plain text directly in the DB.
+    let isPasswordValid: boolean;
+
+    if (user.role === 'admin' && !user.password.startsWith('$2')) {
+        // Admin with non-bcrypt password stored directly in DB
+        isPasswordValid = password === user.password;
+    } else {
+        // Normal flow: bcrypt-hashed password
+        isPasswordValid = await bcrypt.compare(password, user.password);
+    }
+
     if (!isPasswordValid) {
         throw new Error('Invalid email or password');
     }

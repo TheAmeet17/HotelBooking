@@ -6,7 +6,8 @@ import {
   getUserBookings,
   getHotelBookings,
   updateBookingStatus,
-  cancelBooking
+  cancelBooking,
+  modifyBooking
 } from '../controller/bookingController';
 import { authenticate, requireAuth } from '../middleware/authMiddleware';
 import { isAdmin } from '../middleware/adminMiddleware';
@@ -22,6 +23,7 @@ router.post('/', authenticate, requireAuth, createBooking);
 router.get('/users/bookings', authenticate, requireAuth, getUserBookings);
 router.get('/hotels/:hotelId/bookings', authenticate, requireAuth, getHotelBookings);
 router.put('/:id/status', authenticate, requireAuth, updateBookingStatus);
+router.put('/:id/modify', authenticate, requireAuth, modifyBooking);
 router.delete('/:id', authenticate, requireAuth, cancelBooking);
 
 // Admin only routes

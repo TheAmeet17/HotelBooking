@@ -3,7 +3,7 @@ import { Users, Building2, Calendar, DollarSign, AlertCircle, CheckCircle } from
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import axios from 'axios';
+import { apiService } from '@/services/api';
 
 interface DashboardStats {
   totalUsers: number;
@@ -58,9 +58,20 @@ export const AdminDashboardPage: React.FC = () => {
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
-      const response = await axios.get('/api/admin/dashboard');
-      setStats(response.data.stats);
-      setRecentBookings(response.data.recentBookings || []);
+      const response = await apiService.getAdminDashboard();
+      const statsData: any = (response as any).stats || response;
+      const recent = (response as any).recentBookings || [];
+      setStats({
+        totalUsers: statsData.totalUsers,
+        totalOwners: statsData.totalOwners ?? 0,
+        totalHotels: statsData.totalHotels,
+        totalBookings: statsData.totalBookings,
+        totalRevenue: statsData.totalRevenue,
+        pendingApprovals: typeof statsData.pendingApprovals === 'number'
+          ? statsData.pendingApprovals
+          : (statsData.pendingApprovals?.users ?? 0) + (statsData.pendingApprovals?.hotels ?? 0),
+      });
+      setRecentBookings(recent);
     } catch (error) {
       console.error('Failed to fetch dashboard data:', error);
     } finally {
@@ -70,14 +81,14 @@ export const AdminDashboardPage: React.FC = () => {
 
   const fetchPendingApprovals = async () => {
     try {
-      const response = await axios.get('/api/admin/pending-approvals');
-      const { pendingUsers, pendingHotels } = response.data;
-      
+      const response: any = await apiService.getAdminPendingApprovals();
+      const { pendingUsers = [], pendingHotels = [] } = response;
+
       const combined: PendingApproval[] = [
         ...pendingUsers.map((u: any) => ({ ...u, type: 'user' as const })),
-        ...pendingHotels.map((h: any) => ({ ...h, type: 'hotel' as const }))
+        ...pendingHotels.map((h: any) => ({ ...h, type: 'hotel' as const })),
       ];
-      
+
       setPendingApprovals(combined);
     } catch (error) {
       console.error('Failed to fetch pending approvals:', error);
@@ -86,7 +97,7 @@ export const AdminDashboardPage: React.FC = () => {
 
   const handleApproveUser = async (userId: number) => {
     try {
-      await axios.put(`/api/admin/users/${userId}/approval`, { isApproved: true });
+      await apiService.updateUserApproval(String(userId), true);
       fetchPendingApprovals();
       fetchDashboardData();
     } catch (error) {
@@ -96,7 +107,7 @@ export const AdminDashboardPage: React.FC = () => {
 
   const handleApproveHotel = async (hotelId: number) => {
     try {
-      await axios.put(`/api/admin/hotels/${hotelId}/approval`, { isActive: true });
+      await apiService.updateHotelApproval(String(hotelId), true);
       fetchPendingApprovals();
       fetchDashboardData();
     } catch (error) {
@@ -107,9 +118,9 @@ export const AdminDashboardPage: React.FC = () => {
   const handleReject = async (item: PendingApproval) => {
     try {
       if (item.type === 'user') {
-        await axios.put(`/api/admin/users/${item.id}/approval`, { isApproved: false });
+        await apiService.updateUserApproval(String(item.id), false);
       } else {
-        await axios.put(`/api/admin/hotels/${item.id}/approval`, { isActive: false });
+        await apiService.updateHotelApproval(String(item.id), false);
       }
       fetchPendingApprovals();
       fetchDashboardData();

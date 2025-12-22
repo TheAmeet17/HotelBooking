@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import * as paymentService from '../services/paymentService';
+import * as emailService from '../services/emailService';
 import AppError from '../utils/appError';
 
 export const initiatePayment = async (req: Request, res: Response, next: NextFunction) => {
@@ -26,6 +27,16 @@ export const verifyPayment = async (req: Request, res: Response, next: NextFunct
       pidx as string,
       parseInt(booking_id as string)
     );
+
+    if (result.success && result.payment.userEmail) {
+      emailService.sendPaymentSuccess(result.payment.userEmail, {
+        userName: result.payment.userName,
+        amount: result.payment.amount,
+        transactionId: result.payment.transactionId,
+        bookingId: result.payment.bookingId
+      }).catch(console.error);
+    }
+
     res.status(200).json(result);
   } catch (error: any) {
     next(new AppError(error.message || 'Failed to verify payment', 500));
@@ -82,22 +93,22 @@ export const getPaymentByBooking = async (req: Request, res: Response, next: Nex
   }
 };
 
-export const processPayout = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const payoutData = req.body;
-    const result = await paymentService.processPayoutService(payoutData);
-    res.status(200).json(result);
-  } catch (error: any) {
-    next(new AppError(error.message || 'Failed to process payout', 500));
-  }
-};
+// export const processPayout = async (req: Request, res: Response, next: NextFunction) => {
+//   try {
+//     const payoutData = req.body;
+//     const result = await paymentService.processPayoutService(payoutData);
+//     res.status(200).json(result);
+//   } catch (error: any) {
+//     next(new AppError(error.message || 'Failed to process payout', 500));
+//   }
+// };
 
-export const getPayoutHistory = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const ownerId = (req as any).user.userId;
-    const result = await paymentService.getPayoutHistoryService(ownerId);
-    res.status(200).json(result);
-  } catch (error: any) {
-    next(new AppError(error.message || 'Failed to fetch payout history', 500));
-  }
-};
+// export const getPayoutHistory = async (req: Request, res: Response, next: NextFunction) => {
+//   try {
+//     const ownerId = (req as any).user.userId;
+//     const result = await paymentService.getPayoutHistoryService(ownerId);
+//     res.status(200).json(result);
+//   } catch (error: any) {
+//     next(new AppError(error.message || 'Failed to fetch payout history', 500));
+//   }
+// };

@@ -1,0 +1,93 @@
+{
+    "common": {
+        "loading": "Loading...",
+        "error": "Error",
+        "success": "Success",
+        "save": "Save",
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "edit": "Edit",
+        "view": "View",
+        "search": "Search",
+        "filter": "Filter",
+        "login": "Login",
+        "register": "Register",
+        "logout": "Logout",
+        "welcome": "Welcome",
+        "book_now": "Book Now",
+        "modify": "Modify",
+        "pay_now": "Pay Now",
+        "back_home": "Back to Home"
+    },
+    "nav": {
+        "home": "Home",
+        "search": "Search Hotels",
+        "my_bookings": "My Bookings",
+        "profile": "Profile",
+        "dashboard": "Dashboard"
+    },
+    "booking": {
+        "status": {
+            "pending": "Pending",
+            "confirmed": "Confirmed",
+            "cancelled": "Cancelled",
+            "completed": "Completed"
+        },
+        "payment_status": {
+            "pending": "Pending",
+            "paid": "Paid",
+            "failed": "Failed",
+            "refunded": "Refunded"
+        },
+        "details": "Booking Details",
+        "check_in": "Check In",
+        "check_out": "Check Out",
+        "guests": "Guests",
+        "total": "Total Amount",
+        "modify_dates": "Modify Dates",
+        "cancel_booking": "Cancel Booking"
+    },
+    "bookings": {
+        "title": "My Bookings",
+        "subtitle": "Manage and view all your hotel reservations",
+        "stats": {
+            "total": "Total Bookings",
+            "upcoming": "Upcoming",
+            "past": "Past Stays",
+            "cancelled": "Cancelled"
+        },
+        "search_placeholder": "Search by hotel, location, or room type...",
+        "filter": {
+            "all": "All",
+            "upcoming": "Upcoming",
+            "past": "Past",
+            "pending": "Pending",
+            "cancelled": "Cancelled"
+        },
+        "empty": {
+            "search_title": "No bookings found",
+            "title": "No bookings yet",
+            "search_desc": "Try adjusting your filters or search query.",
+            "desc": "Start exploring hotels and make your first booking!"
+        },
+        "browse_hotels": "Browse Hotels",
+        "loading": "Loading your bookings...",
+        "error": "Error Loading Bookings",
+        "error_loading": "Failed to load bookings",
+        "try_again": "Try Again",
+        "cancel_success": "Booking cancelled successfully!",
+        "modify_success": "Booking modified successfully!"
+    },
+    "dashboard": {
+        "total_revenue": "Total Revenue",
+        "bookings": "Bookings",
+        "hotels": "Hotels",
+        "guests": "Guests",
+        "occupancy": "Occupancy Rate"
+    },
+    "profile": {
+        "title": "My Profile",
+        "save": "Save Changes",
+        "saved_success": "Profile updated successfully"
+    }
+}

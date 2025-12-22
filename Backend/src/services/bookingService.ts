@@ -1,4 +1,5 @@
 import prisma from '../connect/prisma';
+import * as notificationService from './notificationService';
 
 interface CreateBookingData {
   room_id: number;
@@ -6,6 +7,7 @@ interface CreateBookingData {
   start_date: Date;
   end_date: Date;
   total_amount: number;
+  guest_info?: any; // Added guest_info
 }
 
 interface UpdateBookingStatusData {
@@ -25,7 +27,11 @@ export const createBookingService = async (bookingData: CreateBookingData) => {
   const room = await prisma.room.findUnique({
     where: { room_id: bookingData.room_id },
     include: {
-      hotel: true
+      hotel: {
+        include: {
+          owner: true
+        }
+      }
     }
   });
 
@@ -75,7 +81,8 @@ export const createBookingService = async (bookingData: CreateBookingData) => {
       start_date: bookingData.start_date,
       end_date: bookingData.end_date,
       total_amount: bookingData.total_amount,
-      payment_status: 'pending'
+      payment_status: 'pending',
+      guest_info: bookingData.guest_info || JSON.parse('[]') // Store guest info
     },
     include: {
       room: {
@@ -100,6 +107,31 @@ export const createBookingService = async (bookingData: CreateBookingData) => {
     }
   });
 
+  // Notify User
+  await notificationService.createNotificationService({
+    userId: bookingData.user_id,
+    title: 'Booking Pending',
+    message: `Your stay at ${room.hotel.name} is awaiting payment/confirmation.`,
+    type: 'booking'
+  });
+
+  // Notify Owner
+  // Find owner user by name (since schema links via name)
+  if (room.hotel.owner) {
+     const ownerUser = await prisma.user.findFirst({
+       where: { name: room.hotel.owner.name, role: 'owner' }
+     });
+     
+     if (ownerUser) {
+        await notificationService.createNotificationService({
+          userId: ownerUser.user_id,
+          title: 'New Booking',
+          message: `New reservation at ${room.hotel.name} for ${new Date(bookingData.start_date).toLocaleDateString()}.`,
+          type: 'booking'
+        });
+     }
+  }
+
   return {
     message: 'Booking created successfully',
     booking: {
@@ -111,9 +143,10 @@ export const createBookingService = async (bookingData: CreateBookingData) => {
       checkIn: booking.start_date,
       checkOut: booking.end_date,
       totalAmount: booking.total_amount,
-      paymentStatus: booking.payment_status,
-      createdAt: booking.created_at
-    }
+       paymentStatus: booking.payment_status,
+       email: booking.user.email, // Return email for controller to use
+       createdAt: booking.created_at
+     }
   };
 };
 
@@ -363,7 +396,10 @@ export const updateBookingStatusService = async (bookingId: number, statusData: 
   }
 
   const booking = await prisma.booking.findUnique({
-    where: { booking_id: bookingId }
+    where: { booking_id: bookingId },
+    include: {
+      hotel: true
+    }
   });
 
   if (!booking) {
@@ -392,6 +428,14 @@ export const updateBookingStatusService = async (bookingId: number, statusData: 
     }
   });
 
+  // Notify User
+  await notificationService.createNotificationService({
+    userId: booking.user_id,
+    title: 'Booking Status Update',
+    message: `Your booking at ${booking.hotel.name} is now ${statusData.payment_status}.`,
+    type: statusData.payment_status === 'success' || statusData.payment_status === 'paid' ? 'success' : 'info'
+  });
+
   return {
     message: `Booking payment status updated to ${statusData.payment_status}`,
     booking: {
@@ -407,7 +451,10 @@ export const updateBookingStatusService = async (bookingId: number, statusData: 
 
 export const cancelBookingService = async (bookingId: number) => {
   const booking = await prisma.booking.findUnique({
-    where: { booking_id: bookingId }
+    where: { booking_id: bookingId },
+    include: {
+      hotel: true
+    }
   });
 
   if (!booking) {
@@ -422,6 +469,14 @@ export const cancelBookingService = async (bookingId: number) => {
       data: { payment_status: 'cancelled' }
     })
   ]);
+
+  // Notify User
+  await notificationService.createNotificationService({
+    userId: booking.user_id,
+    title: 'Booking Cancelled',
+    message: `Your booking at ${booking.hotel.name} has been cancelled.`,
+    type: 'warning'
+  });
 
   return {
     message: 'Booking cancelled successfully'

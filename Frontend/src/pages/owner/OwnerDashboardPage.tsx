@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Building2, DollarSign, Calendar, TrendingUp, Users, Percent } from 'lucide-react';
+import { Building2, DollarSign, Calendar, TrendingUp, Users, Percent, Download } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import axios from 'axios';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import { AnalyticsChart } from '@/components/owner/AnalyticsChart';
 
 interface DashboardStats {
   totalHotels: number;
@@ -20,6 +23,17 @@ interface RecentBooking {
   checkOut: string;
   paymentStatus: string;
   amount: number;
+  user: string;
+}
+
+interface RevenueData {
+  date: string;
+  revenue: number;
+}
+
+interface HotelRevenueData {
+  hotel: string;
+  revenue: number;
 }
 
 export const OwnerDashboardPage: React.FC = () => {
@@ -31,6 +45,8 @@ export const OwnerDashboardPage: React.FC = () => {
     occupancyRate: 0
   });
   const [recentBookings, setRecentBookings] = useState<RecentBooking[]>([]);
+  const [revenueChartData, setRevenueChartData] = useState<RevenueData[]>([]);
+  const [hotelRevenueData, setHotelRevenueData] = useState<HotelRevenueData[]>([]);
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState('month');
 
@@ -41,9 +57,16 @@ export const OwnerDashboardPage: React.FC = () => {
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`/api/owner/dashboard?period=${period}`);
-      setStats(response.data.stats);
-      setRecentBookings(response.data.recentBookings || []);
+      // Fetch stats
+      const dashboardRes = await axios.get(`/api/owner/dashboard?period=${period}`);
+      setStats(dashboardRes.data.stats);
+      setRecentBookings(dashboardRes.data.recentBookings || []);
+
+      // Fetch chart data
+      const revenueRes = await axios.get(`/api/owner/revenue?period=${period}`);
+      setRevenueChartData(revenueRes.data.chartData || []);
+      setHotelRevenueData(revenueRes.data.hotelWiseData || []);
+      
     } catch (error) {
       console.error('Failed to fetch dashboard data:', error);
     } finally {
@@ -54,8 +77,8 @@ export const OwnerDashboardPage: React.FC = () => {
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
-      currency: 'USD'
-    }).format(amount);
+      currency: 'NRP' // Changed to NPR as per verify script usage, though checking implementation plan
+    }).format(amount).replace('NRP', 'NPR');
   };
 
   const formatDate = (date: string) => {
@@ -64,6 +87,63 @@ export const OwnerDashboardPage: React.FC = () => {
       day: 'numeric',
       year: 'numeric'
     });
+  };
+
+  const generatePDF = () => {
+    const doc = new jsPDF();
+    
+    // Header
+    doc.setFontSize(20);
+    doc.text('Owner Dashboard Report', 20, 20);
+    
+    doc.setFontSize(12);
+    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 20, 30);
+    doc.text(`Period: ${period.charAt(0).toUpperCase() + period.slice(1)}`, 20, 36);
+
+    // Summary Stats
+    doc.setFontSize(14);
+    doc.text('Summary Statistics', 20, 50);
+    
+    const statsData = [
+      ['Total Hotels', stats.totalHotels],
+      ['Total Rooms', stats.totalRooms],
+      ['Total Bookings', stats.totalBookings],
+      ['Total Revenue', formatCurrency(stats.totalRevenue)],
+      ['Occupancy Rate', `${stats.occupancyRate}%`]
+    ];
+
+    autoTable(doc, {
+      startY: 55,
+      head: [['Metric', 'Value']],
+      body: statsData as any,
+      theme: 'grid',
+      headStyles: { fillColor: [79, 70, 229] }
+    });
+
+    // Recent Bookings
+    const lastY = (doc as any).lastAutoTable.finalY + 20;
+    doc.text('Recent Bookings', 20, lastY);
+
+    const bookingsData = recentBookings.map(b => [
+      b.hotelName,
+      b.roomType,
+      b.user,
+      formatDate(b.checkIn),
+      formatDate(b.checkOut),
+      b.paymentStatus,
+      formatCurrency(b.amount)
+    ]);
+
+    autoTable(doc, {
+      startY: lastY + 5,
+      head: [['Hotel', 'Room', 'Guest', 'Check-in', 'Check-out', 'Status', 'Amount']],
+      body: bookingsData,
+      theme: 'striped',
+      headStyles: { fillColor: [79, 70, 229] },
+      styles: { fontSize: 8 }
+    });
+
+    doc.save('dashboard-report.pdf');
   };
 
   const statCards = [
@@ -123,22 +203,31 @@ export const OwnerDashboardPage: React.FC = () => {
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">Owner Dashboard</h1>
             <p className="text-gray-600 mt-1">Manage your hotels and track performance</p>
           </div>
-          <div className="flex gap-2">
-            {['day', 'week', 'month', 'year'].map((p) => (
-              <Button
-                key={p}
-                variant={period === p ? 'default' : 'outline'}
-                onClick={() => setPeriod(p)}
-                className="capitalize"
-              >
-                {p}
-              </Button>
-            ))}
+          <div className="flex items-center gap-4">
+            <div className="flex bg-white rounded-lg p-1 border shadow-sm">
+              {['day', 'week', 'month', 'year'].map((p) => (
+                <button
+                  key={p}
+                  onClick={() => setPeriod(p)}
+                  className={`px-4 py-2 rounded-md text-sm font-medium transition-colors capitalize ${
+                    period === p
+                      ? 'bg-primary-600 text-white'
+                      : 'text-gray-600 hover:bg-gray-50'
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+            <Button onClick={generatePDF} variant="outline" className="flex items-center gap-2">
+              <Download className="h-4 w-4" />
+              Export Report
+            </Button>
           </div>
         </div>
 
@@ -164,6 +253,26 @@ export const OwnerDashboardPage: React.FC = () => {
           })}
         </div>
 
+        {/* Charts Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+          <AnalyticsChart
+            title="Revenue Trend"
+            data={revenueChartData}
+            dataKey="revenue"
+            xAxisKey="date"
+            type="area"
+            color="#059669"
+          />
+          <AnalyticsChart
+            title="Revenue by Hotel"
+            data={hotelRevenueData}
+            dataKey="revenue"
+            xAxisKey="hotel"
+            type="bar"
+            color="#4f46e5"
+          />
+        </div>
+
         {/* Recent Bookings */}
         <Card>
           <CardHeader>
@@ -179,6 +288,9 @@ export const OwnerDashboardPage: React.FC = () => {
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Room Type
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Guest
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Check-in
@@ -205,6 +317,9 @@ export const OwnerDashboardPage: React.FC = () => {
                           {booking.roomType}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {booking.user || 'Guest'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                           {formatDate(booking.checkIn)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
@@ -228,7 +343,7 @@ export const OwnerDashboardPage: React.FC = () => {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
+                      <td colSpan={7} className="px-6 py-8 text-center text-gray-500">
                         No recent bookings found
                       </td>
                     </tr>

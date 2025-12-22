@@ -216,3 +216,67 @@ export const getHotelRatingService = async (hotelId: number) => {
     totalReviews: result._count.rating
   };
 };
+
+export const replyToReviewService = async (reviewId: number, userId: number, reply: string) => {
+  // 1. Get the review and related hotel
+  const review = await prisma.review.findUnique({
+      where: { review_id: reviewId },
+      include: { hotel: true }
+  });
+
+  if (!review) {
+      throw new Error('Review not found');
+  }
+
+  // 2. Check if the user is the owner of the hotel
+  const hotel = review.hotel;
+  if (!hotel) {
+      throw new Error('Hotel associated with review not found');
+  }
+
+  const owner = await prisma.owner.findFirst({
+      where: { owner_id: hotel.owner_id }
+  });
+
+  // Since userId is from User table, we need to verify if this User is the Owner
+  const user = await prisma.user.findUnique({
+      where: { user_id: userId }
+  });
+
+  if (!user || !owner || user.name !== owner.name) {
+       // This is a simplified check. Ideally User -> Owner link should be strictly enforced.
+       // Based on authService, User.role = 'owner'.
+       if (user?.role !== 'owner' && user?.role !== 'admin') {
+           throw new Error('Not authorized to reply to this review (Not an owner)');
+       }
+       // If logic holds: User.name matches Owner.name for the linked Hotel?
+       // Let's rely on the fact that only the owner of the hotel (or admin) can reply.
+       // We need to verify if the current user is 'linked' to the owner record of this hotel.
+       
+       // Stronger check:
+       // Find Owner record for this user
+       const ownerRecord = await prisma.owner.findFirst({
+           where: { name: user.name } // Should use a proper relation ID, but name link is used in this codebase
+       });
+
+       if (!ownerRecord || ownerRecord.owner_id !== hotel.owner_id) {
+           if (user.role !== 'admin') {
+               throw new Error('You are not the owner of this hotel');
+           }
+       }
+  }
+
+  // 3. Update the review with reply
+  const updatedReview = await prisma.review.update({
+      where: { review_id: reviewId },
+      data: { reply },
+      include: {
+        user: { select: { name: true } }
+      }
+  });
+
+  return {
+      message: 'Reply submitted successfully',
+      review: updatedReview
+  };
+};

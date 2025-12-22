@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { BookingCard } from '@/components/booking/BookingCard';
 import { CancelBookingModal } from '@/components/booking/CancelBookingModal';
+import { ModifyBookingModal } from '@/components/booking/ModifyBookingModal';
 import { apiService } from '@/services/api';
 import { Calendar, Filter, Search, Loader, AlertCircle, CheckCircle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface BookingData {
   id: number;
@@ -17,6 +19,7 @@ interface BookingData {
 }
 
 export const UserBookingsPage: React.FC = () => {
+  const { t } = useTranslation();
   const [bookings, setBookings] = useState<BookingData[]>([]);
   const [filteredBookings, setFilteredBookings] = useState<BookingData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -24,6 +27,7 @@ export const UserBookingsPage: React.FC = () => {
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [modifyModalOpen, setModifyModalOpen] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState<BookingData | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -43,7 +47,7 @@ export const UserBookingsPage: React.FC = () => {
       setBookings(data as any);
     } catch (err: any) {
       console.error('Error fetching bookings:', err);
-      setError(err.response?.data?.message || err.message || 'Failed to load bookings');
+      setError(err.response?.data?.message || err.message || t('bookings.error_loading'));
     } finally {
       setLoading(false);
     }
@@ -91,6 +95,11 @@ export const UserBookingsPage: React.FC = () => {
     }
   };
 
+  const handleModifyBooking = (booking: BookingData) => {
+    setSelectedBooking(booking);
+    setModifyModalOpen(true);
+  };
+
   const confirmCancelBooking = async () => {
     if (!selectedBooking) return;
 
@@ -106,7 +115,7 @@ export const UserBookingsPage: React.FC = () => {
         )
       );
 
-      setSuccessMessage('Booking cancelled successfully!');
+      setSuccessMessage(t('bookings.cancel_success'));
       setTimeout(() => setSuccessMessage(null), 5000);
       
       setCancelModalOpen(false);
@@ -114,6 +123,12 @@ export const UserBookingsPage: React.FC = () => {
     } catch (err: any) {
       throw new Error(err.response?.data?.message || err.message || 'Failed to cancel booking');
     }
+  };
+
+  const handleModificationSuccess = () => {
+    fetchBookings();
+    setSuccessMessage(t('bookings.modify_success'));
+    setTimeout(() => setSuccessMessage(null), 5000);
   };
 
   const getBookingStats = () => {
@@ -142,7 +157,7 @@ export const UserBookingsPage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col items-center justify-center py-12">
             <Loader className="w-12 h-12 text-blue-600 animate-spin mb-4" />
-            <p className="text-gray-600">Loading your bookings...</p>
+            <p className="text-gray-600">{t('bookings.loading')}</p>
           </div>
         </div>
       </div>
@@ -157,13 +172,13 @@ export const UserBookingsPage: React.FC = () => {
             <div className="flex items-start mb-4">
               <AlertCircle className="w-6 h-6 text-red-500 mr-3 flex-shrink-0" />
               <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">Error Loading Bookings</h3>
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">{t('bookings.error')}</h3>
                 <p className="text-gray-600 mb-4">{error}</p>
                 <button
                   onClick={fetchBookings}
                   className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                 >
-                  Try Again
+                  {t('bookings.try_again')}
                 </button>
               </div>
             </div>
@@ -178,8 +193,8 @@ export const UserBookingsPage: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">My Bookings</h1>
-          <p className="text-gray-600">Manage and view all your hotel reservations</p>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">{t('bookings.title')}</h1>
+          <p className="text-gray-600">{t('bookings.subtitle')}</p>
         </div>
 
         {/* Success Message */}
@@ -193,19 +208,19 @@ export const UserBookingsPage: React.FC = () => {
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
           <div className="bg-white rounded-lg shadow p-6 border-l-4 border-blue-500">
-            <p className="text-sm text-gray-600 mb-1">Total Bookings</p>
+            <p className="text-sm text-gray-600 mb-1">{t('bookings.stats.total')}</p>
             <p className="text-2xl font-bold text-gray-900">{stats.total}</p>
           </div>
           <div className="bg-white rounded-lg shadow p-6 border-l-4 border-green-500">
-            <p className="text-sm text-gray-600 mb-1">Upcoming</p>
+            <p className="text-sm text-gray-600 mb-1">{t('bookings.stats.upcoming')}</p>
             <p className="text-2xl font-bold text-green-600">{stats.upcoming}</p>
           </div>
           <div className="bg-white rounded-lg shadow p-6 border-l-4 border-gray-500">
-            <p className="text-sm text-gray-600 mb-1">Past Stays</p>
+            <p className="text-sm text-gray-600 mb-1">{t('bookings.stats.past')}</p>
             <p className="text-2xl font-bold text-gray-600">{stats.past}</p>
           </div>
           <div className="bg-white rounded-lg shadow p-6 border-l-4 border-red-500">
-            <p className="text-sm text-gray-600 mb-1">Cancelled</p>
+            <p className="text-sm text-gray-600 mb-1">{t('bookings.stats.cancelled')}</p>
             <p className="text-2xl font-bold text-red-600">{stats.cancelled}</p>
           </div>
         </div>
@@ -219,7 +234,7 @@ export const UserBookingsPage: React.FC = () => {
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                 <input
                   type="text"
-                  placeholder="Search by hotel, location, or room type..."
+                  placeholder={t('bookings.search_placeholder')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -232,11 +247,11 @@ export const UserBookingsPage: React.FC = () => {
               <Filter className="w-5 h-5 text-gray-500" />
               <div className="flex space-x-2">
                 {[
-                  { value: 'all', label: 'All' },
-                  { value: 'upcoming', label: 'Upcoming' },
-                  { value: 'past', label: 'Past' },
-                  { value: 'pending', label: 'Pending' },
-                  { value: 'cancelled', label: 'Cancelled' },
+                  { value: 'all', label: t('bookings.filter.all') },
+                  { value: 'upcoming', label: t('bookings.filter.upcoming') },
+                  { value: 'past', label: t('bookings.filter.past') },
+                  { value: 'pending', label: t('bookings.filter.pending') },
+                  { value: 'cancelled', label: t('bookings.filter.cancelled') },
                 ].map((filter) => (
                   <button
                     key={filter.value}
@@ -261,20 +276,20 @@ export const UserBookingsPage: React.FC = () => {
             <Calendar className="w-16 h-16 text-gray-300 mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-gray-900 mb-2">
               {searchQuery || filterStatus !== 'all' 
-                ? 'No bookings found' 
-                : 'No bookings yet'}
+                ? t('bookings.empty.search_title')
+                : t('bookings.empty.title')}
             </h3>
             <p className="text-gray-600 mb-6">
               {searchQuery || filterStatus !== 'all'
-                ? 'Try adjusting your filters or search query.'
-                : 'Start exploring hotels and make your first booking!'}
+                ? t('bookings.empty.search_desc')
+                : t('bookings.empty.desc')}
             </p>
             {!searchQuery && filterStatus === 'all' && (
               <a
                 href="/search"
                 className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
               >
-                Browse Hotels
+                {t('bookings.browse_hotels')}
               </a>
             )}
           </div>
@@ -285,6 +300,7 @@ export const UserBookingsPage: React.FC = () => {
                 key={booking.id}
                 booking={booking}
                 onCancel={handleCancelBooking}
+                onModify={handleModifyBooking}
               />
             ))}
           </div>
@@ -309,6 +325,17 @@ export const UserBookingsPage: React.FC = () => {
               }
             : null
         }
+      />
+
+      {/* Modify Booking Modal */}
+      <ModifyBookingModal 
+        isOpen={modifyModalOpen}
+        onClose={() => {
+            setModifyModalOpen(false);
+            setSelectedBooking(null);
+        }}
+        booking={selectedBooking}
+        onModificationSuccess={handleModificationSuccess}
       />
     </div>
   );

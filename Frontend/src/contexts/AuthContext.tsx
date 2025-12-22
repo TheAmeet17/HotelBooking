@@ -163,6 +163,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       const response = await apiService.register(userData);
       
+      if (userData.role === 'owner') {
+        dispatch({ type: 'AUTH_LOGOUT' });
+        return;
+      }
+
       // Store tokens and user data
       storage.set('token', response.token);
       storage.set('refreshToken', response.refreshToken);

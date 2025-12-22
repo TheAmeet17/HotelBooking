@@ -1,5 +1,7 @@
 import React from 'react';
 import { Calendar, MapPin, DollarSign, Clock, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useCurrency } from '@/contexts/CurrencyContext';
 
 interface BookingData {
   id: number;
@@ -16,6 +18,7 @@ interface BookingData {
 interface BookingCardProps {
   booking: BookingData;
   onCancel: (bookingId: number) => void;
+  onModify?: (booking: BookingData) => void;
   onViewDetails?: (bookingId: number) => void;
 }
 
@@ -23,7 +26,11 @@ export const BookingCard: React.FC<BookingCardProps> = ({
   booking,
   onCancel,
   onViewDetails,
+  onModify
 }) => {
+  const { t } = useTranslation();
+  const { formatPrice } = useCurrency();
+
   const formatDate = (date: string | Date): string => {
     try {
       const d = new Date(date);
@@ -35,11 +42,6 @@ export const BookingCard: React.FC<BookingCardProps> = ({
     } catch {
       return 'N/A';
     }
-  };
-
-  const formatPrice = (price: string | number): string => {
-    const numPrice = typeof price === 'string' ? parseFloat(price) : price;
-    return numPrice.toFixed(2);
   };
 
   const getStatusBadge = (status: string) => {
@@ -76,11 +78,12 @@ export const BookingCard: React.FC<BookingCardProps> = ({
     };
 
     const config = statusConfig[status.toLowerCase()] || statusConfig.pending;
+    const translatedStatus = t(`booking.payment_status.${status.toLowerCase()}`, status);
 
     return (
       <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${config.bg} ${config.text}`}>
         {config.icon}
-        <span className="ml-1 capitalize">{status}</span>
+        <span className="ml-1 capitalize">{translatedStatus}</span>
       </span>
     );
   };
@@ -128,12 +131,12 @@ export const BookingCard: React.FC<BookingCardProps> = ({
       {/* Status Banner */}
       {isPast() && booking.paymentStatus.toLowerCase() !== 'cancelled' && (
         <div className="bg-gray-100 px-4 py-2 border-b border-gray-200">
-          <p className="text-sm text-gray-600 font-medium">✓ Completed</p>
+          <p className="text-sm text-gray-600 font-medium">✓ {t('booking.status.completed')}</p>
         </div>
       )}
       {isUpcoming() && booking.paymentStatus.toLowerCase() !== 'cancelled' && (
         <div className="bg-blue-50 px-4 py-2 border-b border-blue-100">
-          <p className="text-sm text-blue-700 font-medium">⟳ Upcoming Stay</p>
+          <p className="text-sm text-blue-700 font-medium">⟳ {t('booking.status.confirmed')}</p>
         </div>
       )}
 
@@ -156,14 +159,14 @@ export const BookingCard: React.FC<BookingCardProps> = ({
         {/* Dates */}
         <div className="grid grid-cols-2 gap-4 mb-4">
           <div>
-            <p className="text-xs text-gray-500 mb-1">Check-in</p>
+            <p className="text-xs text-gray-500 mb-1">{t('booking.check_in')}</p>
             <div className="flex items-center text-sm font-medium text-gray-900">
               <Calendar className="w-4 h-4 mr-2 text-blue-600" />
               {formatDate(booking.checkIn)}
             </div>
           </div>
           <div>
-            <p className="text-xs text-gray-500 mb-1">Check-out</p>
+            <p className="text-xs text-gray-500 mb-1">{t('booking.check_out')}</p>
             <div className="flex items-center text-sm font-medium text-gray-900">
               <Calendar className="w-4 h-4 mr-2 text-blue-600" />
               {formatDate(booking.checkOut)}
@@ -181,10 +184,10 @@ export const BookingCard: React.FC<BookingCardProps> = ({
         {/* Payment Info */}
         <div className="flex items-center justify-between mb-4 p-3 bg-green-50 rounded-lg">
           <div>
-            <p className="text-xs text-gray-600 mb-1">Total Amount</p>
+            <p className="text-xs text-gray-600 mb-1">{t('booking.total')}</p>
             <div className="flex items-center text-lg font-bold text-green-700">
               <DollarSign className="w-5 h-5 mr-1" />
-              {formatPrice(booking.totalAmount)}
+              {formatPrice(typeof booking.totalAmount === 'string' ? parseFloat(booking.totalAmount) : booking.totalAmount)}
             </div>
           </div>
           <div>
@@ -204,7 +207,15 @@ export const BookingCard: React.FC<BookingCardProps> = ({
               onClick={() => onViewDetails(booking.id)}
               className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium text-sm"
             >
-              View Details
+              {t('common.view')}
+            </button>
+          )}
+          {canCancel() && onModify && (
+             <button
+              onClick={() => onModify(booking)}
+              className="flex-1 px-4 py-2 bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition-colors font-medium text-sm border border-blue-200"
+            >
+              {t('common.modify')}
             </button>
           )}
           {canCancel() && (
@@ -212,7 +223,7 @@ export const BookingCard: React.FC<BookingCardProps> = ({
               onClick={() => onCancel(booking.id)}
               className="flex-1 px-4 py-2 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition-colors font-medium text-sm border border-red-200"
             >
-              Cancel Booking
+              {t('booking.cancel_booking')}
             </button>
           )}
         </div>
