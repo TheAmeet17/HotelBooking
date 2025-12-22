@@ -52,7 +52,7 @@ export const LoginPage: React.FC = () => {
             src="https://images.unsplash.com/photo-1544735716-392fe2489ffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80" 
             alt="Nepal Temple Heritage" 
             className="w-full h-full object-cover opacity-90 animate-scale-in"
-            style={{ animationDuration: '20s' }}
+            style={{ animationDuration: '10s' }}
            />
            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent mix-blend-multiply" />
         </div>
